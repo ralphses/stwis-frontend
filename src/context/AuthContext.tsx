@@ -15,6 +15,7 @@ interface AuthContextType {
   setAuthModalMode: (mode: 'signin' | 'signup') => void;
   login: (credentials: { email: string; password: string }) => Promise<{ success: boolean; user?: User; message?: string }>;
   register: (data: { name: string; email: string; phone?: string; password: string; password_confirmation: string }) => Promise<{ success: boolean; user?: User; message?: string }>;
+  updateUser: (user: User) => void;
   loginWithGoogle: () => void;
   loginWithFacebook: () => void;
   logout: () => Promise<void>;
@@ -29,41 +30,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
 
   useEffect(() => {
-    // Check local storage and session on initial load
-    const storedUser = localStorage.getItem('stwis_user');
-    if (storedUser) {
+    const verifyUser = async () => {
       try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error('Failed to parse cached user:', e);
+        const res = await api.getUser();
+        setUser(res.success && res.data?.user ? res.data.user : null);
+      } catch {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-    }
+    };
 
-    // Verify session with backend API only if user was previously logged in
-    if (storedUser) {
-      const verifyUser = async () => {
-        try {
-          const res = await api.getUser();
-          if (res.success && res.data && res.data.user) {
-            setUser(res.data.user);
-            localStorage.setItem('stwis_user', JSON.stringify(res.data.user));
-          } else {
-            setUser(null);
-            localStorage.removeItem('stwis_user');
-          }
-        } catch {
-          // Session expired or invalid token
-          setUser(null);
-          localStorage.removeItem('stwis_user');
-        } finally {
-          setIsLoading(false);
-        }
-      };
-
-      verifyUser();
-    } else {
-      setIsLoading(false);
-    }
+    verifyUser();
   }, []);
 
   const openAuthModal = (mode: 'signin' | 'signup' = 'signin') => {
@@ -80,7 +58,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.login(credentials);
       if (res.success && res.data && res.data.user) {
         setUser(res.data.user);
-        localStorage.setItem('stwis_user', JSON.stringify(res.data.user));
         closeAuthModal();
         return { success: true, user: res.data.user, message: res.message || 'Logged in successfully' };
       }
@@ -95,7 +72,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.register(data);
       if (res.success && res.data && res.data.user) {
         setUser(res.data.user);
-        localStorage.setItem('stwis_user', JSON.stringify(res.data.user));
         closeAuthModal();
         return { success: true, user: res.data.user, message: res.message || 'Registered successfully' };
       }
@@ -125,8 +101,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Logout error:', e);
     } finally {
       setUser(null);
-      localStorage.removeItem('stwis_user');
-      localStorage.removeItem('stwis_auth_token');
     }
   };
 
@@ -143,6 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthModalMode,
         login,
         register,
+        updateUser: setUser,
         loginWithGoogle,
         loginWithFacebook,
         logout,

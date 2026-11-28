@@ -87,16 +87,6 @@ function DashboardContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('stwis_user');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUser(parsed);
-        setName(parsed.name || '');
-        setPhone(parsed.phone || '');
-      }
-    }
-
     const fetchUser = async () => {
       try {
         const res = await api.getUser();
@@ -104,9 +94,6 @@ function DashboardContent() {
           setUser(res.data.user);
           setName(res.data.user.name || '');
           setPhone(res.data.user.phone || '');
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('stwis_user', JSON.stringify(res.data.user));
-          }
         }
       } catch {
         // guest
@@ -136,10 +123,6 @@ function DashboardContent() {
     } catch {
       // ignore
     }
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('stwis_user');
-      localStorage.removeItem('stwis_auth_token');
-    }
     setUser(null);
     router.push('/login');
   };
@@ -152,9 +135,6 @@ function DashboardContent() {
       const res = await api.updateProfile({ name, phone });
       if (res.success && res.data?.user) {
         setUser(res.data.user);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('stwis_user', JSON.stringify(res.data.user));
-        }
         setProfileMessage({ type: 'success', text: 'Profile updated successfully.' });
       } else {
         setProfileMessage({ type: 'error', text: res.message || 'Failed to update profile.' });

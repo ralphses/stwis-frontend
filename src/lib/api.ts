@@ -2,6 +2,9 @@ import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, 
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
+let csrfToken: string | null = null;
+let csrfRequest: Promise<string> | null = null;
+
 class ApiClient {
   public getCartReference(): string {
     if (typeof window === 'undefined') return '';
@@ -14,38 +17,44 @@ class ApiClient {
     return ref;
   }
 
-  private getAuthToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('stwis_auth_token');
+  private async getCsrfToken(): Promise<string> {
+    if (csrfToken) return csrfToken;
+    if (csrfRequest) return csrfRequest;
+
+    csrfRequest = fetch(`${API_BASE_URL}/auth/csrf`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data?.data?.token) {
+          throw new Error(data?.message || 'Unable to initialize security session');
+        }
+        const token = String(data.data.token);
+        csrfToken = token;
+        return token;
+      })
+      .finally(() => {
+        csrfRequest = null;
+      });
+
+    return csrfRequest;
   }
 
-  private getAuthUser(): { email?: string; reference?: string; role?: string } | null {
-    if (typeof window === 'undefined') return null;
-    const stored = localStorage.getItem('stwis_user');
-    if (!stored) return null;
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return null;
-    }
-  }
+  private async request<T>(endpoint: string, options: RequestInit = {}, retried = false): Promise<ApiResponse<T>> {
+    const method = (options.method || 'GET').toUpperCase();
+    const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+    if (isMutating) await this.getCsrfToken();
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
-    const authUser = this.getAuthUser();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-Cart-Reference': this.getCartReference(),
-      ...(authUser?.email ? { 'X-User-Email': authUser.email } : {}),
-      ...(authUser?.reference ? { 'X-User-Reference': authUser.reference } : {}),
-      ...(authUser?.role ? { 'X-User-Role': authUser.role } : {}),
       ...(options.headers as Record<string, string> || {}),
     };
 
-    const token = this.getAuthToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    if (isMutating && csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
 
     try {
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -54,7 +63,13 @@ class ApiClient {
         credentials: 'include',
       });
 
-      const data = await res.json();
+      if (res.status === 419 && isMutating && !retried) {
+        csrfToken = null;
+        await this.getCsrfToken();
+        return this.request<T>(endpoint, options, true);
+      }
+
+      const data = await res.json().catch(() => ({}));
       
       if (!res.ok) {
         return {

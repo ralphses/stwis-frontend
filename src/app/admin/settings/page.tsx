@@ -30,7 +30,7 @@ type SettingsTab = 'profile' | 'security' | 'categories' | 'coupons' | 'storefro
 
 export default function AdminSettingsPage() {
   const router = useRouter();
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, updateUser } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
@@ -167,10 +167,7 @@ export default function AdminSettingsPage() {
             <ProfileSettingsTab
               user={user}
               onUpdateSuccess={(updated) => {
-                // Update local storage user
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('stwis_user', JSON.stringify(updated));
-                }
+                updateUser(updated);
               }}
               showToast={showToast}
             />
