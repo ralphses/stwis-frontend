@@ -6,7 +6,6 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { Product } from '@/types';
 import { getCategoryName } from '@/lib/products';
-import { idbGet, idbSet } from '@/lib/storage';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminSignOutModal } from '@/components/admin/AdminSignOutModal';
 import { ProductsKpiCards } from '@/components/admin/ProductsKpiCards';
@@ -28,7 +27,6 @@ import {
 import Link from 'next/link';
 import { isAdminRole, isSuperAdmin, canAccessAdminPage } from '@/lib/auth';
 
-const STORAGE_KEY = 'stwis_admin_products';
 const ITEMS_PER_PAGE = 20;
 
 export default function AdminProductsPage() {
@@ -137,39 +135,10 @@ export default function AdminProductsPage() {
       if (apiProducts.length > 0) {
         const finalList = deduplicateProducts(apiProducts);
         setProducts(finalList);
-        saveProductsToStorage(finalList);
         return;
       }
 
-      // 2. Fallback to cached products only if backend API is unreachable
-      let localProducts: Product[] = [];
-      if (typeof window !== 'undefined') {
-        try {
-          const idbData = await idbGet<Product[]>(STORAGE_KEY);
-          if (Array.isArray(idbData) && idbData.length > 0) {
-            localProducts = idbData.map(normalizeProduct);
-          }
-        } catch (e) {
-          console.warn('IndexedDB read error:', e);
-        }
-
-        if (localProducts.length === 0) {
-          const cached = localStorage.getItem(STORAGE_KEY);
-          if (cached) {
-            try {
-              const parsed = JSON.parse(cached);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                localProducts = parsed.map(normalizeProduct);
-              }
-            } catch {
-              localStorage.removeItem(STORAGE_KEY);
-            }
-          }
-        }
-      }
-
-      const finalList = deduplicateProducts(localProducts);
-      setProducts(finalList);
+      setProducts([]);
     } catch (err) {
       console.warn('Error loading products catalog:', err);
       setProducts([]);
@@ -186,18 +155,6 @@ export default function AdminProductsPage() {
 
   const saveProductsToStorage = async (updated: Product[]) => {
     setProducts(updated);
-    if (typeof window !== 'undefined') {
-      try {
-        await idbSet(STORAGE_KEY, updated);
-      } catch (e) {
-        console.warn('IndexedDB write error:', e);
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // QuotaExceededError is safely caught and ignored since IndexedDB stores full content
-      }
-    }
   };
 
   const showToast = (msg: string) => {

@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Store, MessageSquare, Truck, DollarSign, MapPin, Save, CheckCircle2 } from 'lucide-react';
 
 interface StorefrontSettingsTabProps {
   showToast: (msg: string) => void;
 }
-
-const STORAGE_KEY = 'stwis_storefront_settings';
 
 export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ showToast }) => {
   const [storeName, setStoreName] = useState('STWIS Enterprise');
@@ -19,43 +17,9 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
   const [pickupAddress, setPickupAddress] = useState('14 Admiralty Way, Lekki Phase 1, Lagos, Nigeria');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (parsed.storeName) setStoreName(parsed.storeName);
-          if (parsed.heroTagline) setHeroTagline(parsed.heroTagline);
-          if (parsed.whatsappNumber) setWhatsappNumber(parsed.whatsappNumber);
-          if (parsed.supportEmail) setSupportEmail(parsed.supportEmail);
-          if (parsed.deliveryFee !== undefined) setDeliveryFee(parsed.deliveryFee);
-          if (parsed.freeShippingThreshold !== undefined) setFreeShippingThreshold(parsed.freeShippingThreshold);
-          if (parsed.pickupAddress) setPickupAddress(parsed.pickupAddress);
-        } catch {
-          // Ignore
-        }
-      }
-    }
-  }, []);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-
-    const payload = {
-      storeName,
-      heroTagline,
-      whatsappNumber,
-      supportEmail,
-      deliveryFee,
-      freeShippingThreshold,
-      pickupAddress,
-    };
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    }
 
     setTimeout(() => {
       setSaving(false);

@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { isSafePaymentUrl } from '@/lib/security';
 import { useCart } from '@/context/CartContext';
 import {
   CheckCircle2,
@@ -87,7 +88,7 @@ function PaymentStatusContent() {
     setIsRetrying(true);
     try {
       const res = await api.initiatePayment(reference);
-      if (res.success && res.data?.payment_url) {
+      if (res.success && isSafePaymentUrl(res.data?.payment_url)) {
         window.location.href = res.data.payment_url;
       } else {
         alert(res.message || 'Unable to start payment session. Please try again.');

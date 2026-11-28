@@ -66,37 +66,9 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
           setProduct(res.data.product);
           setSelectedImage(res.data.product.main_image_url || '');
           setSimilarProducts(res.data.similar_products || []);
-        } else if (typeof window !== 'undefined') {
-          // Check local admin products cache for newly added product
-          const cached = localStorage.getItem('stwis_admin_products');
-          if (cached) {
-            try {
-              const list: Product[] = JSON.parse(cached);
-              const found = list.find((p) => p.reference === reference || String(p.id) === reference);
-              if (found) {
-                setProduct(found);
-                setSelectedImage(found.main_image_url || '');
-              }
-            } catch (e) {
-              console.warn('Error reading cached admin product:', e);
-            }
-          }
         }
       } catch (err) {
-        console.error('Error fetching product:', err);
-        if (typeof window !== 'undefined') {
-          const cached = localStorage.getItem('stwis_admin_products');
-          if (cached) {
-            try {
-              const list: Product[] = JSON.parse(cached);
-              const found = list.find((p) => p.reference === reference || String(p.id) === reference);
-              if (found) {
-                setProduct(found);
-                setSelectedImage(found.main_image_url || '');
-              }
-            } catch {}
-          }
-        }
+        if (process.env.NODE_ENV !== 'production') console.error('Error fetching product:', err);
       } finally {
         setLoading(false);
       }

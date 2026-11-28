@@ -66,18 +66,7 @@ export default function AdminDashboardPage() {
 
           if (productsRes.status === 'fulfilled' && productsRes.value.success && productsRes.value.data) {
             setProductsCount(productsRes.value.data.total || (productsRes.value.data.products?.length || 0));
-          } else {
-            // Check storage if any created locally
-            if (typeof window !== 'undefined') {
-              const cached = localStorage.getItem('stwis_admin_products');
-              if (cached) {
-                try {
-                  const parsed = JSON.parse(cached);
-                  if (Array.isArray(parsed)) setProductsCount(parsed.length);
-                } catch {}
-              }
-            }
-          }
+          } else setProductsCount(0);
 
           if (usersRes.status === 'fulfilled' && usersRes.value.success && usersRes.value.data) {
             setUsersCount(usersRes.value.data.users?.length || 0);
@@ -86,18 +75,7 @@ export default function AdminDashboardPage() {
           if (ordersRes.status === 'fulfilled' && ordersRes.value.success && ordersRes.value.data) {
             const fetchedOrders = (ordersRes.value.data as any).orders || [];
             setOrders(Array.isArray(fetchedOrders) ? fetchedOrders : []);
-          } else {
-            // Check cached admin orders
-            if (typeof window !== 'undefined') {
-              const cached = localStorage.getItem('stwis_admin_orders');
-              if (cached) {
-                try {
-                  const parsed = JSON.parse(cached);
-                  if (Array.isArray(parsed)) setOrders(parsed);
-                } catch {}
-              }
-            }
-          }
+          } else setOrders([]);
         } catch (err) {
           console.error('Failed to load admin dashboard stats:', err);
         } finally {

@@ -24,7 +24,6 @@ import { PartnerRequest } from '@/types';
 import { PartnerRequestsTable } from '@/components/admin/PartnerRequestsTable';
 import { PartnerDetailsModal } from '@/components/admin/PartnerDetailsModal';
 
-const STORAGE_KEY = 'stwis_admin_users';
 const ITEMS_PER_PAGE = 20;
 
 export default function AdminUsersPage() {
@@ -80,9 +79,6 @@ export default function AdminUsersPage() {
       const res = await api.getAdminUsers();
       if (res.success && res.data && Array.isArray(res.data.users)) {
         setUsers(res.data.users);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data.users));
-        }
         return;
       }
     } catch (err) {
@@ -91,17 +87,7 @@ export default function AdminUsersPage() {
       setLoading(false);
     }
 
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem(STORAGE_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed)) setUsers(parsed);
-        }
-      } catch {
-        // ignore
-      }
-    }
+    setUsers([]);
   };
 
   const loadPartnerRequests = async () => {
@@ -124,9 +110,6 @@ export default function AdminUsersPage() {
 
   const saveUsersToStorage = (updated: User[]) => {
     setUsers(updated);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    }
   };
 
   const showToast = (msg: string) => {
@@ -200,7 +183,7 @@ export default function AdminUsersPage() {
       const newId = Date.now();
       const newUser: User = {
         id: newId,
-        reference: `usr_${Math.floor(1000 + Math.random() * 9000)}`,
+        reference: `usr_${crypto.randomUUID()}`,
         name: formData.name,
         email: formData.email,
         phone: formData.phone,

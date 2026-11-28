@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { isSafePaymentUrl } from '@/lib/security';
 import {
   ShieldCheck,
   Truck,
@@ -166,14 +167,13 @@ export default function CheckoutPage() {
         landmark: formData.address,
         notes: formData.notes,
         additionalInfo: formData.notes || '',
-        total: cartTotal,
         items: itemsPayload,
       });
 
       if (res.success && res.data) {
         const payUrl = res.data.payment_url;
 
-        if (payUrl) {
+        if (payUrl && isSafePaymentUrl(payUrl)) {
           setRedirectingUrl(payUrl);
           // Transfer to OPay Cashier gateway immediately
           window.location.href = payUrl;
@@ -183,7 +183,7 @@ export default function CheckoutPage() {
         // If payment URL is null, try explicit initiate
         try {
           const initRes = await api.initiatePayment(res.data.order_reference);
-          if (initRes.success && initRes.data?.payment_url) {
+          if (initRes.success && isSafePaymentUrl(initRes.data?.payment_url)) {
             setRedirectingUrl(initRes.data.payment_url);
             window.location.href = initRes.data.payment_url;
             return;
@@ -195,7 +195,7 @@ export default function CheckoutPage() {
         // Redirect to payment status page for order retry
         router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
       } else {
-        setErrorMessage(res.message || 'Failed to place order. Please check your information.');
+            setErrorMessage(res.message || 'Failed to place order. Please check your information.');
       }
     } catch {
       setErrorMessage('A network error occurred while processing checkout.');

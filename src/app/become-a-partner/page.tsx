@@ -105,7 +105,7 @@ export default function BecomeAPartnerPage() {
         description: formData.description,
       });
 
-      setReference(res.data?.request?.reference || 'PRT-' + Math.floor(100000 + Math.random() * 900000));
+      setReference(res.data?.request?.reference || `PRT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`);
       setSubmitted(true);
       window.scrollTo({ top: 300, behavior: 'smooth' });
     } catch (err: any) {

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '@/types';
 import { api } from '@/lib/api';
+import { clearClientCaches, clearClientCacheDatabase, getConfiguredBackendUrl } from '@/lib/security';
 
 interface AuthContextType {
   user: User | null;
@@ -82,16 +83,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = () => {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+    const backendUrl = getConfiguredBackendUrl();
     // Redirect to Laravel Socialite Google OAuth endpoint configured in backend
-    window.location.href = `${backendUrl}/auth/redirect`;
+    window.location.assign(`${backendUrl}/auth/redirect`);
   };
 
   const loginWithFacebook = () => {
-    const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '110931412001739';
-    const redirectUri = encodeURIComponent(typeof window !== 'undefined' ? `${window.location.origin}/login/facebook/callback` : '');
-    // Redirect to standard Facebook OAuth dialog
-    window.location.href = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${appId}&redirect_uri=${redirectUri}&scope=email,public_profile&response_type=token`;
+    const backendUrl = getConfiguredBackendUrl();
+    window.location.assign(`${backendUrl}/auth/facebook/redirect`);
   };
 
   const logout = async () => {
@@ -101,6 +100,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Logout error:', e);
     } finally {
       setUser(null);
+      clearClientCaches();
+      clearClientCacheDatabase();
     }
   };
 

@@ -11,7 +11,7 @@ class ApiClient {
 
     let ref = localStorage.getItem('stwis_cart_ref');
     if (!ref) {
-      ref = 'cart_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+      ref = `cart_${crypto.randomUUID()}`;
       localStorage.setItem('stwis_cart_ref', ref);
     }
     return ref;
@@ -81,7 +81,7 @@ class ApiClient {
 
       return data;
     } catch (err: unknown) {
-      console.error(`API Error on ${endpoint}:`, err);
+      if (process.env.NODE_ENV !== 'production') console.error(`API Error on ${endpoint}:`, err);
       return {
         success: false,
         message: err instanceof Error ? err.message : 'Network error occurred',
@@ -217,9 +217,6 @@ class ApiClient {
     delivery_method?: string;
     notes?: string;
     additionalInfo?: string;
-    return_url?: string;
-    cancel_url?: string;
-    total?: number;
     items?: Array<{ reference?: string; product?: string; quantity: number }>;
   }): Promise<ApiResponse<{
     order_reference: string;
@@ -239,7 +236,7 @@ class ApiClient {
   }
 
   // Payment
-  async initiatePayment(reference: string, extraData?: { return_url?: string; cancel_url?: string }): Promise<ApiResponse<{
+  async initiatePayment(reference: string): Promise<ApiResponse<{
     order_reference: string;
     order_no: string;
     amount: number;
@@ -248,7 +245,7 @@ class ApiClient {
   }>> {
     return this.request(`/payment/initiate/${reference}`, {
       method: 'POST',
-      body: extraData ? JSON.stringify(extraData) : undefined,
+      body: undefined,
     });
   }
 
@@ -320,7 +317,7 @@ class ApiClient {
     return this.request(`/orders/${reference}`);
   }
 
-  async updateOrderStatus(
+  async updateAdminOrderStatus(
     idOrReference: string | number,
     orderStatus: string,
     paymentStatus?: string
@@ -330,7 +327,7 @@ class ApiClient {
     order_status: string;
     payment_status: string;
   }>> {
-    return this.request(`/orders/${idOrReference}/status`, {
+    return this.request(`/admin/orders/${idOrReference}/status`, {
       method: 'PUT',
       body: JSON.stringify({
         order_status: orderStatus,

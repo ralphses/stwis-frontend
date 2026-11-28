@@ -169,8 +169,6 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
 
     try {
       setSubmitting(true);
-      const totalAmount = calculateSubtotal();
-
       // Place order via API
       const res = await api.placeOrder({
         first_name: firstName.trim(),
@@ -183,7 +181,6 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
         address: address.trim(),
         delivery_method: deliveryMethod,
         notes: notes ? `[Admin Created Order] ${notes}` : '[Admin Created Order for Customer]',
-        total: totalAmount,
         items: items.map((i) => ({
           reference: i.product.reference,
           product: i.product.reference,
@@ -201,7 +198,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
 
       // Update status and payment status if non-default
       try {
-        await api.updateOrderStatus(orderRef, orderStatus, paymentStatus);
+        await api.updateAdminOrderStatus(orderRef, orderStatus, paymentStatus);
       } catch (err) {
         console.warn('Could not update status of placed order:', err);
       }

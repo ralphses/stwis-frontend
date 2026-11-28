@@ -105,7 +105,7 @@ export default function AdminOrdersPage() {
     try {
       const order = orders.find((o) => o.id === orderId);
       const idOrRef = order?.reference || orderId;
-      const res = await api.updateOrderStatus(idOrRef, newStatus);
+      const res = await api.updateAdminOrderStatus(idOrRef, newStatus);
       if (!res.success) {
         console.error('Failed to update order status on server:', res.message);
         fetchOrders();

@@ -15,23 +15,23 @@
   --color-foreground: var(--foreground);
   --color-stwis-green: var(--stwis-green);
   --color-stwis-mint: var(--stwis-mint);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-dm-serif), Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, serif;
 }
 
 body {
   background: #fcfdfd;
   color: var(--foreground);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .font-serif-display {
-  font-family: var(--font-dm-serif), Georgia, serif;
+  font-family: Georgia, serif;
 }
 
 .font-script {
-  font-family: var(--font-caveat), 'Brush Script MT', cursive, serif;
+  font-family: 'Brush Script MT', cursive, serif;
 }
 
 /* Custom scrollbar for clean horizontal scrolling */

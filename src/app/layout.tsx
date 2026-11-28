@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Inter, DM_Serif_Display, Caveat } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -10,25 +9,6 @@ import { DeviceDetailsModal } from '@/components/product/DeviceDetailsModal';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const dmSerifDisplay = DM_Serif_Display({
-  weight: ['400'],
-  subsets: ['latin'],
-  variable: '--font-dm-serif',
-  display: 'swap',
-});
-
-const caveat = Caveat({
-  subsets: ['latin'],
-  variable: '--font-caveat',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'Stwis - Quality Products. Better Prices. | UK Used Phones, Laptops & Desktops',
@@ -48,7 +28,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${dmSerifDisplay.variable} ${caveat.variable} h-full scroll-smooth`}
+      className="h-full scroll-smooth"
       suppressHydrationWarning
     >
       <body

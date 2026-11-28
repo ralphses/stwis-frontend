@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Bell, Mail, AlertTriangle, MessageCircle, Save } from 'lucide-react';
 
 interface NotificationSettingsTabProps {
   showToast: (msg: string) => void;
 }
-
-const STORAGE_KEY = 'stwis_notification_settings';
 
 export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = ({ showToast }) => {
   const [orderAlerts, setOrderAlerts] = useState(true);
@@ -16,37 +14,9 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
   const [supportAlerts, setSupportAlerts] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (parsed.orderAlerts !== undefined) setOrderAlerts(parsed.orderAlerts);
-          if (parsed.lowStockAlerts !== undefined) setLowStockAlerts(parsed.lowStockAlerts);
-          if (parsed.lowStockThreshold !== undefined) setLowStockThreshold(parsed.lowStockThreshold);
-          if (parsed.supportAlerts !== undefined) setSupportAlerts(parsed.supportAlerts);
-        } catch {
-          // Ignore
-        }
-      }
-    }
-  }, []);
-
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-
-    const payload = {
-      orderAlerts,
-      lowStockAlerts,
-      lowStockThreshold,
-      supportAlerts,
-    };
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    }
 
     setTimeout(() => {
       setSaving(false);

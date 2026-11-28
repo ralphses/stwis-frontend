@@ -5,6 +5,7 @@ import { X, Package, Image as ImageIcon, Save, Check, UploadCloud, Link2, Trash2
 import { Product } from '@/types';
 import { getCategoryName } from '@/lib/products';
 import { compressImage } from '@/lib/storage';
+import { isSafeHttpsUrl } from '@/lib/security';
 
 export interface ProductFormData {
   id?: number;
@@ -111,18 +112,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   if (!isOpen) return null;
 
-  const readFileAsDataUrl = (file: File): Promise<string> => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => resolve((e.target?.result as string) || '');
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(file);
-    });
-  };
-
   // Handle multiple file upload with client-side compression and per-file fallback
   const handleFilesSelect = async (files: FileList | File[]) => {
-    const validFiles = Array.from(files).filter((file) => file.type.startsWith('image/'));
+    const validFiles = Array.from(files)
+      .filter((file) => file.type.startsWith('image/') && file.type !== 'image/svg+xml')
+      .filter((file) => file.size <= 5 * 1024 * 1024)
+      .slice(0, Math.max(0, 10 - images.length));
 
     if (validFiles.length === 0) return;
 
@@ -132,8 +127,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         const compressed = await compressImage(file);
         if (compressed) urls.push(compressed);
       } catch {
-        const fallback = await readFileAsDataUrl(file);
-        if (fallback) urls.push(fallback);
+        // Do not fall back to an unbounded, unvalidated data URL.
       }
     }
 
@@ -163,8 +157,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     const splitUrls = trimmed.split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
-    if (splitUrls.length > 0) {
-      setImages((prev) => [...prev, ...splitUrls]);
+    const safeUrls = splitUrls.filter((url) => isSafeHttpsUrl(url));
+    if (safeUrls.length > 0) {
+      setImages((prev) => [...prev, ...safeUrls].slice(0, 10));
       setUrlInput('');
     }
   };

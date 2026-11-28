@@ -80,17 +80,16 @@ export function canAccessAdminPage(user?: User | null, path?: string): boolean {
   if (!user) return false;
   if (isSuperAdmin(user.role)) return true; // Super admin can do everything
   if (!isAdminRole(user.role)) return false;
-  if (!path) return true;
+  if (!path) return false;
 
   // If user has specific permissions set:
   if (Array.isArray(user.permissions) && user.permissions.length > 0) {
-    return user.permissions.some(
-      (p) => path.startsWith(p) || p.startsWith(path) || path.includes(p)
-    );
+    const normalizedPath = path.trim().replace(/\/+$/, '');
+    return user.permissions.some((permission) => permission.trim().replace(/\/+$/, '') === normalizedPath);
   }
 
-  // Default fallback for legacy/unconfigured admin: allowed dashboard, orders, products
-  return true;
+  // Fail closed for legacy or unconfigured admin accounts.
+  return false;
 }
 
 /**
