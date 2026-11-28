@@ -1,0 +1,581 @@
+import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, User, PartnerRequest, Transaction, ReviewItem } from '@/types';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+
+class ApiClient {
+  public getCartReference(): string {
+    if (typeof window === 'undefined') return '';
+
+    let ref = localStorage.getItem('stwis_cart_ref');
+    if (!ref) {
+      ref = 'cart_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+      localStorage.setItem('stwis_cart_ref', ref);
+    }
+    return ref;
+  }
+
+  private getAuthToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('stwis_auth_token');
+  }
+
+  private getAuthUser(): { email?: string; reference?: string; role?: string } | null {
+    if (typeof window === 'undefined') return null;
+    const stored = localStorage.getItem('stwis_user');
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored);
+    } catch {
+      return null;
+    }
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+    const authUser = this.getAuthUser();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Cart-Reference': this.getCartReference(),
+      ...(authUser?.email ? { 'X-User-Email': authUser.email } : {}),
+      ...(authUser?.reference ? { 'X-User-Reference': authUser.reference } : {}),
+      ...(authUser?.role ? { 'X-User-Role': authUser.role } : {}),
+      ...(options.headers as Record<string, string> || {}),
+    };
+
+    const token = this.getAuthToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+      });
+
+      const data = await res.json();
+      
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.message || 'Request failed',
+          data: data as T,
+        };
+      }
+
+      return data;
+    } catch (err: unknown) {
+      console.error(`API Error on ${endpoint}:`, err);
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'Network error occurred',
+        data: {} as T,
+      };
+    }
+  }
+
+  // Home Storefront
+  async getHome(): Promise<ApiResponse<{
+    hero: { main: HeroSlide[]; minor1: HeroSlide[]; minor2: HeroSlide[] };
+    categories: Category[];
+    featuredProducts: Product[];
+    bestSellingProducts: Product[];
+    newestProducts: Product[];
+    mostViewedProducts: Product[];
+  }>> {
+    return this.request('/home');
+  }
+
+  // Shop / Catalog
+  async getShop(params: Record<string, string | number | boolean | string[] | undefined> = {}): Promise<ApiResponse<{
+    products: Product[];
+    pagination: { current_page: number; last_page: number; total: number };
+    categories: (Category & { products_count: number })[];
+    brands: string[];
+    colors: string[];
+    best_selling: Product[];
+  }>> {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, val]) => {
+      if (val !== undefined && val !== '') {
+        if (Array.isArray(val)) {
+          val.forEach((item) => query.append(`${key}[]`, String(item)));
+        } else {
+          query.append(key, String(val));
+        }
+      }
+    });
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/shop${qs}`);
+  }
+
+  // Single Product
+  async getProduct(reference: string): Promise<ApiResponse<{
+    product: Product;
+    similar_products: Product[];
+  }>> {
+    return this.request(`/shop/products/${reference}`);
+  }
+
+  // Categories
+  async getCategories(): Promise<ApiResponse<Category[]>> {
+    return this.request('/shop/categories');
+  }
+
+  // Cart
+  async getCart(): Promise<ApiResponse<{
+    cart_reference: string;
+    items: { product: Product; quantity: number; subtotal: number }[];
+    count: number;
+    total: number;
+  }>> {
+    return this.request('/cart');
+  }
+
+  async addToCart(productReference: string, quantity = 1, bidData?: {
+    place_bid?: boolean;
+    bidder_name?: string;
+    bidder_phone?: string;
+    bid_amount?: number;
+  }): Promise<ApiResponse<unknown>> {
+    return this.request('/cart/add', {
+      method: 'POST',
+      body: JSON.stringify({
+        product: productReference,
+        quantity,
+        ...bidData,
+      }),
+    });
+  }
+
+  async updateCart(quantities: Record<string, number>): Promise<ApiResponse<unknown>> {
+    return this.request('/cart/update', {
+      method: 'PUT',
+      body: JSON.stringify({ quantities }),
+    });
+  }
+
+  async removeFromCart(productReference: string): Promise<ApiResponse<unknown>> {
+    return this.request('/cart/remove', {
+      method: 'DELETE',
+      body: JSON.stringify({ productReference }),
+    });
+  }
+
+  async clearCart(): Promise<ApiResponse<unknown>> {
+    return this.request('/cart/clear', {
+      method: 'POST',
+    });
+  }
+
+  async applyCoupon(code: string): Promise<ApiResponse<{
+    code: string;
+    discount_percentage: number;
+  }>> {
+    return this.request('/cart/coupon', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  // Checkout & Orders
+  async getCheckoutStates(): Promise<ApiResponse<{ states: string[]; states_and_lgas: Record<string, string[]> }>> {
+    return this.request('/checkout/states');
+  }
+
+  async getStateLgas(state: string): Promise<ApiResponse<string[]>> {
+    return this.request(`/checkout/state-lgas?state=${encodeURIComponent(state)}`);
+  }
+
+  async placeOrder(orderData: {
+    name?: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    state: string;
+    lga: string;
+    address: string;
+    address2?: string;
+    landmark?: string;
+    delivery_method?: string;
+    notes?: string;
+    additionalInfo?: string;
+    return_url?: string;
+    cancel_url?: string;
+    total?: number;
+    items?: Array<{ reference?: string; product?: string; quantity: number }>;
+  }): Promise<ApiResponse<{
+    order_reference: string;
+    order_no: string;
+    total_price: number;
+    status: string;
+    payment_status?: string;
+    payment_url?: string;
+  }>> {
+    return this.request('/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...orderData,
+        cart_reference: this.getCartReference(),
+      }),
+    });
+  }
+
+  // Payment
+  async initiatePayment(reference: string, extraData?: { return_url?: string; cancel_url?: string }): Promise<ApiResponse<{
+    order_reference: string;
+    order_no: string;
+    amount: number;
+    payment_url: string;
+    gateway_order_no?: string;
+  }>> {
+    return this.request(`/payment/initiate/${reference}`, {
+      method: 'POST',
+      body: extraData ? JSON.stringify(extraData) : undefined,
+    });
+  }
+
+  async getPaymentStatus(reference: string): Promise<ApiResponse<{
+    order_reference: string;
+    order_no: string;
+    total_price: number;
+    payment_status: string;
+    order_status: string;
+  }>> {
+    return this.request(`/payment/status/${reference}`);
+  }
+
+  // Auth
+  async login(credentials: { email: string; password: string }): Promise<ApiResponse<{ user: User }>> {
+    return this.request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+  }
+
+  async register(data: { name: string; email: string; phone?: string; password: string; password_confirmation: string }): Promise<ApiResponse<{ user: User }>> {
+    return this.request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async logout(): Promise<ApiResponse<unknown>> {
+    return this.request('/auth/logout', {
+      method: 'POST',
+    });
+  }
+
+  async getUser(): Promise<ApiResponse<{ user: User }>> {
+    return this.request('/auth/user');
+  }
+
+  async updateProfile(data: { name: string; phone?: string }): Promise<ApiResponse<{ user: User }>> {
+    return this.request('/user/profile', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updatePassword(data: { current_password: string; password: string; password_confirmation: string }): Promise<ApiResponse<unknown>> {
+    return this.request('/user/password', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getOrders(params?: { search?: string; page?: number }): Promise<ApiResponse<{
+    orders: Order[];
+    pagination?: {
+      current_page: number;
+      last_page: number;
+      total: number;
+    };
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.page) query.append('page', String(params.page));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/orders${qs}`);
+  }
+
+  async getOrder(reference: string): Promise<ApiResponse<Order>> {
+    return this.request(`/orders/${reference}`);
+  }
+
+  async updateOrderStatus(
+    idOrReference: string | number,
+    orderStatus: string,
+    paymentStatus?: string
+  ): Promise<ApiResponse<{
+    id: number;
+    reference: string;
+    order_status: string;
+    payment_status: string;
+  }>> {
+    return this.request(`/orders/${idOrReference}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        order_status: orderStatus,
+        payment_status: paymentStatus,
+      }),
+    });
+  }
+
+  // Newsletter
+  async subscribeNewsletter(email: string): Promise<ApiResponse<unknown>> {
+    return this.request('/newsletter', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  // Admin Users
+  async getAdminUsers(params?: { search?: string; role?: string; status?: string }): Promise<ApiResponse<{
+    users: User[];
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.role && params.role !== 'All') query.append('role', params.role);
+    if (params?.status && params.status !== 'All') query.append('status', params.status);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/admin/users${qs}`);
+  }
+
+  async toggleAdminUserStatus(reference: string | number): Promise<ApiResponse<{ user: User }>> {
+    return this.request(`/admin/users/${reference}/status`, {
+      method: 'PUT',
+    });
+  }
+
+  async updateAdminUser(reference: string | number, data: Partial<User>): Promise<ApiResponse<{ user: User }>> {
+    return this.request(`/admin/users/${reference}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAdminUser(reference: string | number): Promise<ApiResponse<{ message: string }>> {
+    return this.request(`/admin/users/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Admin Transactions
+  async getAdminTransactions(params?: { search?: string; status?: string; payment_method?: string; page?: number }): Promise<ApiResponse<{
+    transactions: Transaction[];
+    total: number;
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.status && params.status !== 'All') query.append('status', params.status);
+    if (params?.payment_method && params.payment_method !== 'All') query.append('payment_method', params.payment_method);
+    if (params?.page) query.append('page', String(params.page));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+
+    const res = await this.request<{
+      transactions: Transaction[];
+      pagination?: { current_page: number; last_page: number; total: number };
+      total?: number;
+    }>(`/admin/transactions${qs}`);
+
+    if (res.success && res.data) {
+      const list = Array.isArray(res.data.transactions) ? res.data.transactions : [];
+      const total = res.data.pagination?.total ?? res.data.total ?? list.length;
+      return {
+        ...res,
+        data: {
+          transactions: list,
+          total,
+        },
+      };
+    }
+
+    return {
+      success: false,
+      message: res.message || 'Failed to retrieve transactions',
+      data: {
+        transactions: [],
+        total: 0,
+      },
+    };
+  }
+
+
+  // Admin Products
+  async getAdminProducts(params?: { search?: string; category?: string }): Promise<ApiResponse<{
+    products: Product[];
+    total: number;
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.category && params.category !== 'All') query.append('category', params.category);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/admin/products${qs}`);
+  }
+
+  async createAdminProduct(data: {
+    title: string;
+    price: number | string;
+    original_price?: number | string;
+    quantity?: number;
+    category?: string;
+    main_image_url?: string;
+    images?: string[];
+    specifications?: string | Record<string, string>;
+    featured?: boolean;
+    is_deal?: boolean;
+    description?: string;
+  }): Promise<ApiResponse<{ product: Product }>> {
+    return this.request('/admin/products', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAdminProduct(reference: string | number, data: Partial<Product>): Promise<ApiResponse<{ product: Product }>> {
+    return this.request(`/admin/products/${reference}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAdminProduct(reference: string | number): Promise<ApiResponse<unknown>> {
+    return this.request(`/admin/products/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Customer & Product Reviews
+  async getReviews(params?: { search?: string; rating?: string; product_reference?: string }): Promise<ApiResponse<{
+    reviews: ReviewItem[];
+    total: number;
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.rating && params.rating !== 'All') query.append('rating', params.rating);
+    if (params?.product_reference) query.append('product_reference', params.product_reference);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/reviews${qs}`);
+  }
+
+  async submitReview(data: {
+    name: string;
+    comment: string;
+    email?: string;
+    rating?: number;
+    product_reference?: string;
+    product_name?: string;
+  }): Promise<ApiResponse<{ review: ReviewItem }>> {
+    return this.request('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteReview(reference: string | number): Promise<ApiResponse<unknown>> {
+    return this.request(`/reviews/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Partnership Applications
+  async submitPartnerRequest(data: {
+    business_name: string;
+    business_address: string;
+    contact_name: string;
+    email: string;
+    phone: string;
+    product_categories: string[];
+    description?: string;
+  }): Promise<ApiResponse<{ request: PartnerRequest }>> {
+    return this.request('/partners/add', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getPartnerRequests(params?: { search?: string; status?: string }): Promise<ApiResponse<{ requests: PartnerRequest[]; total?: number }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.status && params.status !== 'All') query.append('status', params.status);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/admin/partners${qs}`);
+  }
+
+  async updatePartnerRequestStatus(
+    reference: string,
+    status: 'APPROVED' | 'REJECTED'
+  ): Promise<ApiResponse<{ request?: PartnerRequest }>> {
+    return this.request(`/admin/partners/${reference}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+
+  // Admin Categories & Subcategories
+  async getAdminCategories(): Promise<ApiResponse<{ categories: Category[] }>> {
+    return this.request('/admin/categories');
+  }
+
+  async createAdminCategory(data: { name: string; description?: string; subcategories?: string[] | string }): Promise<ApiResponse<{ category: Category }>> {
+    return this.request('/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAdminCategory(reference: string | number): Promise<ApiResponse<unknown>> {
+    return this.request(`/admin/categories/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async createAdminSubcategory(data: { category_id: string | number; name: string; description?: string }): Promise<ApiResponse<{ subcategory: SubCategory; category: Category }>> {
+    return this.request('/admin/subcategories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAdminSubcategory(reference: string | number): Promise<ApiResponse<unknown>> {
+    return this.request(`/admin/subcategories/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Admin Coupons
+  async getAdminCoupons(params?: { search?: string; status?: string }): Promise<ApiResponse<{ coupons: Coupon[] }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.status && params.status !== 'All') query.append('status', params.status);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/admin/coupons${qs}`);
+  }
+
+  async createAdminCoupon(data: { code: string; rate: number; available_slots: number; status?: string }): Promise<ApiResponse<{ coupon: Coupon }>> {
+    return this.request('/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async toggleAdminCouponStatus(reference: string | number): Promise<ApiResponse<{ coupon: Coupon }>> {
+    return this.request(`/admin/coupons/${reference}/status`, {
+      method: 'PUT',
+    });
+  }
+
+  async deleteAdminCoupon(reference: string | number): Promise<ApiResponse<unknown>> {
+    return this.request(`/admin/coupons/${reference}`, {
+      method: 'DELETE',
+    });
+  }
+}
+
+
+
+export const api = new ApiClient();

@@ -1,0 +1,657 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+import {
+  ShieldCheck,
+  Truck,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  LogIn,
+  Loader2,
+  CreditCard,
+  Edit2,
+  Lock,
+  Wallet,
+  Building,
+  Check,
+} from 'lucide-react';
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { user, isAuthenticated, openAuthModal } = useAuth();
+  const { cartItems, cartTotal, clearCart } = useCart();
+
+  const [checkoutStep, setCheckoutStep] = useState<'shipping' | 'payment'>('shipping');
+  const [paymentMethod, setPaymentMethod] = useState<'opay'>('opay');
+
+  const [states, setStates] = useState<string[]>([]);
+  const [statesAndLgas, setStatesAndLgas] = useState<Record<string, string[]>>({});
+  const [lgas, setLgas] = useState<string[]>([]);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    state: '',
+    lga: '',
+    address: '',
+    notes: '',
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [redirectingUrl, setRedirectingUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchStates = async () => {
+      try {
+        const res = await api.getCheckoutStates();
+        if (res.success && res.data) {
+          setStates(res.data.states || []);
+          setStatesAndLgas(res.data.states_and_lgas || {});
+        }
+      } catch (err) {
+        console.error('Failed to load Nigerian states:', err);
+      }
+    };
+    fetchStates();
+  }, []);
+
+  const handleStateChange = (stateName: string) => {
+    setFormData({ ...formData, state: stateName, lga: '' });
+    if (statesAndLgas[stateName]) {
+      setLgas(statesAndLgas[stateName]);
+    } else {
+      setLgas([]);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      const names = (user.name || '').trim().split(' ');
+      setFormData((prev) => ({
+        ...prev,
+        firstName: prev.firstName || names[0] || '',
+        lastName: prev.lastName || names.slice(1).join(' ') || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone || '',
+        address: prev.address || user.address || '',
+      }));
+    }
+  }, [user]);
+
+  // Step 1: Validate and move to Payment Step
+  const handleProceedToPayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cartItems.length === 0) return;
+
+    if (!isAuthenticated) {
+      openAuthModal('signin');
+      return;
+    }
+
+    if (
+      !formData.firstName.trim() ||
+      !formData.lastName.trim() ||
+      !formData.email.trim() ||
+      !formData.phone.trim() ||
+      !formData.state.trim() ||
+      !formData.lga.trim() ||
+      !formData.address.trim()
+    ) {
+      setErrorMessage('Please fill in all required shipping fields.');
+      return;
+    }
+
+    setErrorMessage('');
+    setCheckoutStep('payment');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Step 2: Place order and initiate payment via OPay
+  const handleExecutePayment = async () => {
+    if (cartItems.length === 0) return;
+
+    if (!isAuthenticated) {
+      openAuthModal('signin');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage('');
+
+    try {
+      // Sync items to backend
+      for (const item of cartItems) {
+        const ref = item.product?.reference || (item.product?.id ? String(item.product.id) : '');
+        if (ref) {
+          try {
+            await api.addToCart(ref, item.quantity);
+          } catch (e) {
+            console.warn('Sync cart item notice:', e);
+          }
+        }
+      }
+
+      const itemsPayload = cartItems
+        .map((item) => {
+          const ref = item.product?.reference || (item.product?.id ? String(item.product.id) : '');
+          return {
+            reference: ref,
+            product: ref,
+            quantity: item.quantity,
+          };
+        })
+        .filter((i) => Boolean(i.reference));
+
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+      const res = await api.placeOrder({
+        name: fullName || 'Customer',
+        first_name: formData.firstName,
+        last_name: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+        state: formData.state,
+        lga: formData.lga,
+        address: formData.address,
+        address2: '',
+        landmark: formData.address,
+        notes: formData.notes,
+        additionalInfo: formData.notes || '',
+        total: cartTotal,
+        items: itemsPayload,
+      });
+
+      if (res.success && res.data) {
+        const payUrl = res.data.payment_url;
+
+        if (payUrl) {
+          setRedirectingUrl(payUrl);
+          // Transfer to OPay Cashier gateway immediately
+          window.location.href = payUrl;
+          return;
+        }
+
+        // If payment URL is null, try explicit initiate
+        try {
+          const initRes = await api.initiatePayment(res.data.order_reference);
+          if (initRes.success && initRes.data?.payment_url) {
+            setRedirectingUrl(initRes.data.payment_url);
+            window.location.href = initRes.data.payment_url;
+            return;
+          }
+        } catch (e) {
+          console.warn('Fallback initiate notice:', e);
+        }
+
+        // Redirect to payment status page for order retry
+        router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
+      } else {
+        setErrorMessage(res.message || 'Failed to place order. Please check your information.');
+      }
+    } catch {
+      setErrorMessage('A network error occurred while processing checkout.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Redirecting Overlay
+  if (redirectingUrl) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-24 text-center space-y-6">
+        <div className="w-20 h-20 bg-emerald-50 text-[#06392f] rounded-3xl mx-auto flex items-center justify-center shadow-inner animate-pulse">
+          <Loader2 className="w-10 h-10 animate-spin" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Transferring to OPay Secure Checkout...
+          </h2>
+          <p className="text-slate-500 text-sm max-w-md mx-auto">
+            Please wait while we redirect you to complete your secure payment.
+          </p>
+        </div>
+        <div className="pt-4">
+          <a
+            href={redirectingUrl}
+            className="inline-flex items-center gap-2 bg-[#06392f] hover:bg-[#03231d] text-white font-semibold px-8 py-3.5 rounded-xl text-sm transition shadow-sm"
+          >
+            <CreditCard className="w-4 h-4" /> Click here if not redirected automatically
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Header & Breadcrumb */}
+      <div>
+        <Link
+          href={checkoutStep === 'payment' ? '#' : '/cart'}
+          onClick={(e) => {
+            if (checkoutStep === 'payment') {
+              e.preventDefault();
+              setCheckoutStep('shipping');
+            }
+          }}
+          className="text-xs font-semibold text-slate-500 hover:text-[#06392f] inline-flex items-center gap-1 mb-2 cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {checkoutStep === 'payment' ? 'Back to Shipping Information' : 'Back to Cart'}
+        </Link>
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Checkout</h1>
+      </div>
+
+      {/* Stepper Progress Bar */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto">
+        <div className="grid grid-cols-3 items-center text-center text-xs font-semibold">
+          {/* Step 1 */}
+          <div
+            onClick={() => setCheckoutStep('shipping')}
+            className={`flex items-center justify-center gap-2 cursor-pointer transition ${
+              checkoutStep === 'shipping'
+                ? 'text-[#06392f] font-bold'
+                : 'text-emerald-700'
+            }`}
+          >
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] ${
+                checkoutStep === 'shipping'
+                  ? 'bg-[#06392f] text-white'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              {checkoutStep === 'payment' ? <Check className="w-3.5 h-3.5" /> : '1'}
+            </span>
+            <span className="hidden sm:inline">Shipping</span>
+          </div>
+
+          {/* Divider */}
+          <div className="h-0.5 bg-slate-200 relative mx-2">
+            <div
+              className={`h-full bg-[#06392f] transition-all duration-300 ${
+                checkoutStep === 'payment' ? 'w-full' : 'w-0'
+              }`}
+            />
+          </div>
+
+          {/* Step 2 */}
+          <div
+            className={`flex items-center justify-center gap-2 transition ${
+              checkoutStep === 'payment'
+                ? 'text-[#06392f] font-bold'
+                : 'text-slate-400'
+            }`}
+          >
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] ${
+                checkoutStep === 'payment'
+                  ? 'bg-[#06392f] text-white'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              2
+            </span>
+            <span className="hidden sm:inline">Payment</span>
+          </div>
+        </div>
+      </div>
+
+      {errorMessage && (
+        <div className="p-4 bg-red-50 text-red-700 rounded-2xl text-xs flex items-center gap-2 border border-red-200 max-w-4xl mx-auto">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Main Checkout Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* LEFT COLUMN: Shipping Form (Step 1) OR Payment Review (Step 2) */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* ================= STEP 1: SHIPPING DETAILS ================= */}
+          {checkoutStep === 'shipping' && (
+            <div className="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
+                <Truck className="w-4 h-4 text-[#06392f]" /> Shipping & Delivery Information
+              </h3>
+
+              {!isAuthenticated && (
+                <div className="p-4 bg-emerald-50/80 border border-emerald-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-950">
+                  <div className="flex items-center gap-2.5">
+                    <LogIn className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span>
+                      <strong>Account required for checkout:</strong> Please sign in or register to finalize your order.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('signin')}
+                    className="bg-[#06392f] hover:bg-[#03241e] text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-xs shrink-0 cursor-pointer text-center"
+                  >
+                    Sign In / Sign Up
+                  </button>
+                </div>
+              )}
+
+              <form onSubmit={handleProceedToPayment} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">First Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.firstName}
+                      onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                      placeholder="e.g. Chukwudi"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">Last Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.lastName}
+                      onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                      placeholder="e.g. Adeleke"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">Email Address *</label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="chukwudi@example.com"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">Phone Number *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="08012345678"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">State *</label>
+                    <select
+                      required
+                      value={formData.state}
+                      onChange={(e) => handleStateChange(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                    >
+                      <option value="">Select State</option>
+                      {states.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1.5">L.G.A. *</label>
+                    <select
+                      required
+                      disabled={!formData.state || lgas.length === 0}
+                      value={formData.lga}
+                      onChange={(e) => setFormData({ ...formData, lga: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f] disabled:bg-slate-100 disabled:text-slate-400"
+                    >
+                      <option value="">Select LGA</option>
+                      {lgas.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Street Address *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="e.g. 15 Admiralty Way, Lekki Phase 1"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Delivery Notes / Landmark (Optional)</label>
+                  <textarea
+                    rows={2}
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Near Zenith Bank, leave with front desk..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#06392f]"
+                  />
+                </div>
+
+                <div className="pt-4">
+                  <button
+                    type="submit"
+                    className="w-full bg-[#06392f] hover:bg-[#03241e] text-white font-bold py-3.5 px-6 rounded-2xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {!isAuthenticated ? (
+                      <>
+                        <LogIn className="w-4 h-4" /> Sign In to Continue to Payment
+                      </>
+                    ) : (
+                      <>
+                        Continue to Payment <CreditCard className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* ================= STEP 2: PAYMENT PAGE ================= */}
+          {checkoutStep === 'payment' && (
+            <div className="space-y-6">
+              {/* Shipping Address Review Box */}
+              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#06392f]" /> Delivery Address
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep('shipping')}
+                    className="text-xs font-semibold text-[#06392f] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" /> Edit
+                  </button>
+                </div>
+
+                <div className="text-xs text-slate-600 space-y-1">
+                  <p className="font-bold text-slate-900 text-sm">
+                    {formData.firstName} {formData.lastName}
+                  </p>
+                  <p>{formData.address}</p>
+                  <p>
+                    {formData.lga}, {formData.state} State
+                  </p>
+                  <p className="text-slate-500 pt-1">
+                    Phone: <span className="font-semibold text-slate-700">{formData.phone}</span> | Email:{' '}
+                    <span className="font-semibold text-slate-700">{formData.email}</span>
+                  </p>
+                  {formData.notes && (
+                    <p className="text-slate-500 italic pt-1">Notes: {formData.notes}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Payment Methods Card */}
+              <div className="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-[#06392f]" /> Select Payment Method
+                  </h3>
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> 256-bit SSL Secure
+                  </span>
+                </div>
+
+                {/* OPay Payment Option */}
+                <div
+                  onClick={() => setPaymentMethod('opay')}
+                  className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    paymentMethod === 'opay'
+                      ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
+                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                  }`}
+                >
+                  <div className="flex items-start sm:items-center gap-3.5">
+                    <div
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
+                        paymentMethod === 'opay'
+                          ? 'border-[#06392f] bg-[#06392f]'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      {paymentMethod === 'opay' && <div className="w-2 h-2 rounded-full bg-white" />}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900 text-sm">
+                          OPay Secure Checkout
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Pay with Debit/Credit Card (Mastercard, Visa, Verve), Direct Bank Transfer, USSD, or OPay Wallet.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 sm:self-center pl-8 sm:pl-0">
+                    <span className="px-2 py-1 bg-slate-100 rounded text-[10px] font-mono font-bold text-slate-600">
+                      Card
+                    </span>
+                    <span className="px-2 py-1 bg-slate-100 rounded text-[10px] font-mono font-bold text-slate-600">
+                      Transfer
+                    </span>
+                    <span className="px-2 py-1 bg-slate-100 rounded text-[10px] font-mono font-bold text-slate-600">
+                      OPay App
+                    </span>
+                  </div>
+                </div>
+
+                {/* Buyer Protection Guarantee */}
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 text-xs text-slate-600">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <div>
+                    <span className="font-bold text-slate-900">Escrow Buyer Protection:</span> Your payment is safely held until your products are delivered and verified.
+                  </div>
+                </div>
+
+                {/* Payment CTA */}
+                <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep('shipping')}
+                    className="w-full sm:w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 px-6 rounded-2xl text-xs transition cursor-pointer"
+                  >
+                    Back to Shipping
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExecutePayment}
+                    disabled={isSubmitting}
+                    className="w-full sm:w-2/3 bg-[#06392f] hover:bg-[#03241e] text-white font-bold py-3.5 px-6 rounded-2xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" /> Processing Payment...
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-4 h-4" /> Pay ₦{cartTotal.toLocaleString('en-NG')} with OPay
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN: Order Review & Breakdown */}
+        <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 h-fit">
+          <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+            Order Review ({cartItems.length} items)
+          </h3>
+
+          <div className="space-y-3 divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
+            {cartItems.map((item) => (
+              <div key={item.product.reference} className="pt-3 flex items-center gap-3 text-xs">
+                <div className="w-12 h-12 rounded-xl bg-slate-50 overflow-hidden shrink-0 border border-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.product.main_image_url || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&q=80'}
+                    alt={item.product.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-semibold text-slate-800 truncate">{item.product.title}</h4>
+                  <span className="text-slate-400">Qty: {item.quantity}</span>
+                </div>
+                <span className="font-bold text-slate-900">
+                  ₦{item.subtotal.toLocaleString('en-NG')}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 space-y-2 text-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>Subtotal:</span>
+              <span className="font-bold text-slate-900">₦{cartTotal.toLocaleString('en-NG')}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Shipping Fee:</span>
+              <span className="text-emerald-600 font-semibold">Free Delivery</span>
+            </div>
+            <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-100">
+              <span>Total to Pay:</span>
+              <span className="text-[#06392f]">₦{cartTotal.toLocaleString('en-NG')}</span>
+            </div>
+          </div>
+
+          <div className="p-3 bg-[#06392f]/10 text-[#06392f] rounded-xl text-xs flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[#06392f]" />
+            <span>Escrow protection on all purchases. Pay safely with confidence.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
