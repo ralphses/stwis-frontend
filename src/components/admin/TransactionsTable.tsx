@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Transaction } from '@/types';
+import { formatNaira } from '@/lib/currency';
 import { 
   Receipt, 
   ExternalLink, 
@@ -133,11 +134,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                     {/* Amount & Fee */}
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900">
-                        ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatNaira(amount, { decimals: 2 })}
                       </div>
                       {tx.fee ? (
                         <div className="text-[10px] text-slate-400">
-                          Fee: ${Number(tx.fee).toFixed(2)}
+                          Fee: {formatNaira(tx.fee, { decimals: 2 })}
                         </div>
                       ) : null}
                     </td>

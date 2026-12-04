@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2, MapPin, Package, Phone, Truck } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DeliveryAssignment, OrderProductItem, OrderShippingInfo } from '@/types';
+import { formatNaira } from '@/lib/currency';
 
 interface DeliveryOrder {
   reference: string;
@@ -141,7 +142,7 @@ export default function DeliveryPage() {
         <section className="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
           <div className="flex items-center gap-2"><Package className="w-4 h-4 text-emerald-700" /><h2 className="font-black text-slate-900">Items</h2></div>
           {items.map((item, index) => <div key={item.id || index} className="flex justify-between gap-3 border-t border-slate-100 pt-3 text-sm"><span className="font-semibold text-slate-800">{item.product?.title || `Item ${index + 1}`}</span><span className="text-slate-500">× {item.quantity}</span></div>)}
-          <div className="border-t border-slate-200 pt-3 flex justify-between font-black"><span>{isPod ? 'Amount to collect' : 'Payment'}</span><span className="text-emerald-800">{isPod ? `₦${due.toLocaleString('en-NG')}` : 'Paid online'}</span></div>
+          <div className="border-t border-slate-200 pt-3 flex justify-between font-black"><span>{isPod ? 'Amount to collect' : 'Payment'}</span><span className="text-emerald-800">{isPod ? formatNaira(due) : 'Paid online'}</span></div>
         </section>
 
         {!completed && !failed && <section className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">

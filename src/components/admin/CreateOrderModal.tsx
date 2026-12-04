@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { Product, User } from '@/types';
+import { formatNaira } from '@/lib/currency';
 import {
   X,
   Plus,
@@ -410,7 +411,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                   <option value="">-- Select a product from catalog --</option>
                   {catalogProducts.map((p) => (
                     <option key={p.reference} value={p.reference}>
-                      {p.title} (${Number(p.price).toLocaleString()}) - Stock: {p.quantity ?? 10}
+                      {p.title} ({formatNaira(p.price)}) - Stock: {p.quantity ?? 10}
                     </option>
                   ))}
                 </select>
@@ -456,7 +457,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                       />
                       <div className="truncate">
                         <p className="font-semibold text-slate-800 text-xs truncate">{item.product.title}</p>
-                        <p className="text-[11px] text-slate-500">${item.price.toLocaleString()} each</p>
+                        <p className="text-[11px] text-slate-500">{formatNaira(item.price)} each</p>
                       </div>
                     </div>
 
@@ -480,7 +481,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                       </div>
 
                       <span className="font-bold text-slate-900 text-xs w-20 text-right">
-                        ${(item.price * item.quantity).toLocaleString()}
+                        {formatNaira(item.price * item.quantity)}
                       </span>
 
                       <button
@@ -496,7 +497,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
 
                 <div className="p-3.5 bg-slate-50 flex items-center justify-between font-bold text-sm text-slate-800">
                   <span>Order Total:</span>
-                  <span className="text-[#06392f] text-base">${subtotal.toLocaleString()}</span>
+                  <span className="text-[#06392f] text-base">{formatNaira(subtotal)}</span>
                 </div>
               </div>
             )}

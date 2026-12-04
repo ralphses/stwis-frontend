@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Transaction } from '@/types';
+import { formatNaira } from '@/lib/currency';
 import { DollarSign, CheckCircle2, Clock, AlertTriangle, TrendingUp } from 'lucide-react';
 
 interface TransactionsKpiCardsProps {
@@ -32,11 +33,11 @@ export const TransactionsKpiCards: React.FC<TransactionsKpiCardsProps> = ({ tran
           </div>
         </div>
         <div className="mt-2 text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          ${totalVolume.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {formatNaira(totalVolume, { decimals: 2 })}
         </div>
         <div className="mt-1 flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
           <TrendingUp className="w-3 h-3" />
-          <span>${totalFees.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} gateway fees</span>
+          <span>{formatNaira(totalFees, { decimals: 2 })} gateway fees</span>
         </div>
       </div>
 

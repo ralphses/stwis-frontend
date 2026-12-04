@@ -26,7 +26,7 @@ export interface ProductFormData {
 interface ProductFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: ProductFormData) => void;
+  onSave: (data: ProductFormData) => void | Promise<void>;
   initialData?: Product | null;
   featuredCount?: number;
 }
@@ -57,10 +57,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [featured, setFeatured] = useState(false);
   const [isDeal, setIsDeal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsSubmitting(false);
+    setSubmitError('');
     if (initialData) {
       setTitle(initialData.title || '');
       setCategory(getCategoryName(initialData));
@@ -179,16 +181,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setCoverIndex(index);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     if (!title.trim() || price <= 0) return;
 
     setIsSubmitting(true);
+    setSubmitError('');
     const chosenCover = images[coverIndex] || images[0] || '';
 
     try {
-      onSave({
+      await onSave({
         id: initialData?.id,
         reference: initialData?.reference,
         title: title.trim(),
@@ -205,6 +208,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       });
 
       onClose();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Unable to save this product.');
     } finally {
       setIsSubmitting(false);
     }
@@ -233,7 +238,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 {isEditing ? 'Edit Product Details' : 'Add New Product'}
               </h2>
               <p className="text-xs text-slate-400">
-                {isEditing ? 'Update product pricing, stock, and grading' : 'Publish a new UK used product to the storefront'}
+                {isEditing ? 'Update product pricing, stock, images, and details' : 'Publish a new product to the storefront'}
               </p>
             </div>
           </div>
@@ -249,6 +254,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
         {/* Modal Form Body: Scrollable */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 flex-1 text-slate-700">
+          {submitError && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{submitError}</div>}
           {/* Product Title */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">

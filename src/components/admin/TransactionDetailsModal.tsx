@@ -15,6 +15,7 @@ import {
   Printer 
 } from 'lucide-react';
 import Link from 'next/link';
+import { formatNaira } from '@/lib/currency';
 
 interface TransactionDetailsModalProps {
   transaction: Transaction | null;
@@ -94,12 +95,12 @@ export const TransactionDetailsModal: React.FC<TransactionDetailsModalProps> = (
               Total Amount Settled
             </span>
             <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mt-1">
-              ${amountNum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatNaira(amountNum, { decimals: 2 })}
             </div>
             <div className="mt-2 flex items-center justify-center gap-4 text-xs font-medium text-slate-500">
-              <span>Fee: <strong className="text-slate-700">${feeNum.toFixed(2)}</strong></span>
+              <span>Fee: <strong className="text-slate-700">{formatNaira(feeNum, { decimals: 2 })}</strong></span>
               <span>•</span>
-              <span>Net: <strong className="text-emerald-700">${netNum.toFixed(2)}</strong></span>
+              <span>Net: <strong className="text-emerald-700">{formatNaira(netNum, { decimals: 2 })}</strong></span>
             </div>
           </div>
 

@@ -500,6 +500,53 @@ class ApiClient {
     return this.request(`/admin/products${qs}`);
   }
 
+  async getPartnerProducts(params?: { search?: string; category?: string }): Promise<ApiResponse<{
+    products: Product[];
+    total: number;
+  }>> {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.category && params.category !== 'All') query.append('category', params.category);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request(`/partner/products${qs}`);
+  }
+
+  async createPartnerProduct(data: {
+    title: string;
+    price: number | string;
+    original_price?: number | string;
+    quantity?: number;
+    category?: string;
+    main_image_url?: string;
+    images?: string[];
+    specifications?: string | Record<string, string>;
+    description?: string;
+  }): Promise<ApiResponse<{ product: Product }>> {
+    return this.request('/partner/products', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updatePartnerProduct(reference: string | number, data: {
+    title?: string;
+    price?: number | string;
+    original_price?: number | string;
+    quantity?: number;
+    category?: string;
+    main_image_url?: string;
+    images?: string[];
+    other_images?: string[];
+    specifications?: string | Record<string, string>;
+    description?: string;
+    is_deal?: boolean;
+  }): Promise<ApiResponse<{ product: Product }>> {
+    return this.request(`/partner/products/${reference}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
   async createAdminProduct(data: {
     title: string;
     price: number | string;
@@ -519,7 +566,7 @@ class ApiClient {
     });
   }
 
-  async updateAdminProduct(reference: string | number, data: Partial<Product>): Promise<ApiResponse<{ product: Product }>> {
+  async updateAdminProduct(reference: string | number, data: Record<string, unknown>): Promise<ApiResponse<{ product: Product }>> {
     return this.request(`/admin/products/${reference}`, {
       method: 'PUT',
       body: JSON.stringify(data),
