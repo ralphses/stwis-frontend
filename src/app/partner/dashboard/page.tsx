@@ -63,6 +63,8 @@ export default function PartnerDashboardPage() {
         images: formData.images,
         other_images: formData.images,
         specifications: formData.specifications,
+        description: formData.description,
+        included_items: formData.included_items,
       };
       const response = editingProduct
         ? (isSuperAdmin(user?.role) ? await api.updateAdminProduct(editingProduct.reference || editingProduct.id, payload) : await api.updatePartnerProduct(editingProduct.reference || editingProduct.id, payload))

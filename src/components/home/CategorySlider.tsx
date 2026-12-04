@@ -38,7 +38,7 @@ export const CategorySlider: React.FC<CategorySliderProps> = ({ categories }) =>
         {categories.slice(0, 6).map((cat) => (
           <Link
             key={cat.id || cat.reference}
-            href={`/shop?category=${encodeURIComponent(cat.reference || cat.name)}`}
+            href={`/shop?category=${encodeURIComponent(cat.name)}`}
             className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-blue-500 hover:shadow-lg transition-all duration-300 flex flex-col items-center text-center justify-center space-y-3"
           >
             <div className="w-14 h-14 rounded-2xl bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white transition duration-300 flex items-center justify-center shadow-xs">

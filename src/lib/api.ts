@@ -521,7 +521,8 @@ class ApiClient {
     main_image_url?: string;
     images?: string[];
     specifications?: string | Record<string, string>;
-    description?: string;
+    description: string;
+    included_items: string;
   }): Promise<ApiResponse<{ product: Product }>> {
     return this.request('/partner/products', {
       method: 'POST',
@@ -541,6 +542,7 @@ class ApiClient {
     other_images?: string[];
     specifications?: string | Record<string, string>;
     description?: string;
+    included_items?: string;
     is_deal?: boolean;
   }): Promise<ApiResponse<{ product: Product }>> {
     return this.request(`/partner/products/${reference}`, {
@@ -561,7 +563,8 @@ class ApiClient {
     specifications?: string | Record<string, string>;
     featured?: boolean;
     is_deal?: boolean;
-    description?: string;
+    description: string;
+    included_items: string;
   }): Promise<ApiResponse<{ product: Product }>> {
     return this.request('/admin/products', {
       method: 'POST',

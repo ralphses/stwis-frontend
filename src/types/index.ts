@@ -3,6 +3,7 @@ export interface Product {
   reference: string;
   title: string;
   description?: string;
+  included_items?: string;
   price: number | string;
   original_price?: number | string;
   quantity?: number;

@@ -395,6 +395,13 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
             <p className="text-slate-600 text-sm leading-relaxed">{product.description}</p>
           )}
 
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80">
+            <h3 className="text-sm font-bold text-slate-900 mb-1">What&apos;s Included</h3>
+            <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line">
+              {product.included_items || 'Included items not specified.'}
+            </p>
+          </div>
+
           {/* Quantity & Cart */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">

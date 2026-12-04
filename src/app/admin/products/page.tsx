@@ -209,6 +209,8 @@ export default function AdminProductsPage() {
             })),
             other_images: formData.images || [],
             specifications: formData.specifications,
+            description: formData.description,
+            included_items: formData.included_items,
             featured: formData.featured,
             is_deal: formData.is_deal,
             bidding: formData.is_deal,
@@ -221,18 +223,16 @@ export default function AdminProductsPage() {
         }
         return p;
       });
-      saveProductsToStorage(updated);
-      showToast(`Updated "${formData.title}"`);
-
       // Sync edit to backend API
       try {
         const target = products.find((p) => p.id === formData.id);
         if (target) {
-          await api.updateAdminProduct(target.reference || target.id, {
+          const apiRes = await api.updateAdminProduct(target.reference || target.id, {
             title: formData.title,
             price: formData.price,
             original_price: formData.original_price,
             quantity: formData.quantity,
+            grade: formData.grade,
             main_image_url: formData.main_image_url,
             images: (formData.images || []).map((url, i) => ({
               id: Date.now() + i,
@@ -241,13 +241,19 @@ export default function AdminProductsPage() {
             })),
             other_images: formData.images || [],
             specifications: formData.specifications,
+            description: formData.description,
+            included_items: formData.included_items,
             featured: formData.featured,
             is_deal: formData.is_deal,
           } as any);
+          if (!apiRes.success) throw new Error(apiRes.message || 'Failed to update product.');
+          saveProductsToStorage(updated);
+          showToast(`Updated "${formData.title}"`);
           fetchProducts();
         }
       } catch (e) {
         console.warn('API update failed:', e);
+        throw e;
       }
     } else {
       // Prevent accidental duplicate addition
@@ -274,6 +280,8 @@ export default function AdminProductsPage() {
           main_image_url: formData.main_image_url,
           images: formData.images,
           specifications: formData.specifications,
+          description: formData.description,
+          included_items: formData.included_items,
           featured: formData.featured,
           is_deal: formData.is_deal,
         });
@@ -285,11 +293,11 @@ export default function AdminProductsPage() {
           showToast(`Added "${formData.title}" to catalog`);
           return;
         } else {
-          showToast(apiRes.message || 'Failed to add product to catalog');
+          throw new Error(apiRes.message || 'Failed to add product to catalog');
         }
       } catch (err: any) {
         console.error('API product creation error:', err);
-        showToast(err?.message || 'Error saving product to catalog');
+        throw err;
       }
     }
   };

@@ -1,5 +1,34 @@
 import { Product } from '@/types';
 
+type CategoryLookup = { id?: number | string; name?: string; reference?: string };
+
+const CATEGORY_ID_FALLBACKS: Record<string, string> = {
+  '1': 'Phones',
+  '2': 'Laptops',
+  '3': 'Desktops',
+  '4': 'Accessories',
+};
+
+/** Resolve category names, references, and legacy numeric IDs to one shop label. */
+export function resolveCategoryName(value: unknown, categories: CategoryLookup[] = []): string {
+  const raw = String(value ?? '').trim();
+  if (!raw || raw.toLowerCase() === 'all') return '';
+  if (raw.toLowerCase() === 'deals') return 'Deals';
+
+  const matched = categories.find((category) =>
+    String(category.id ?? '') === raw ||
+    String(category.reference ?? '').toLowerCase() === raw.toLowerCase() ||
+    String(category.name ?? '').toLowerCase() === raw.toLowerCase()
+  );
+  const candidate = matched?.name || CATEGORY_ID_FALLBACKS[raw] || raw;
+  const lower = candidate.toLowerCase();
+  if (lower.includes('phone') || lower.includes('mobile')) return 'Phones';
+  if (lower.includes('laptop') || lower.includes('computer') || lower.includes('notebook')) return 'Laptops';
+  if (lower.includes('desktop') || lower.includes('workstation') || lower === 'pc') return 'Desktops';
+  if (lower.includes('accessor') || lower.includes('audio') || lower.includes('headphone')) return 'Accessories';
+  return candidate;
+}
+
 type ProductConditionSource = {
   condition?: unknown;
   grade?: unknown;

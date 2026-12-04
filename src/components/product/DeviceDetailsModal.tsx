@@ -345,7 +345,7 @@ export const DeviceDetailsModal: React.FC = () => {
                 <Package className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-slate-900 block">What&apos;s Included:</span>
-                  <span>Authentic product, fast charging adapter, cable, and warranty certificate.</span>
+                  <span>{selectedDevice.included_items || 'Included items not specified.'}</span>
                 </div>
               </div>
 

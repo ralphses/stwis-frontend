@@ -53,23 +53,11 @@ const STATIC_CATEGORIES: CategoryItem[] = [
 ];
 
 export const CategoryCards: React.FC<CategoryCardsProps> = ({ categories: backendCategories }) => {
-  // Always use the 4 core category cards with static studio images
-  const displayList: CategoryItem[] = STATIC_CATEGORIES.map((cat) => {
-    // If backend has a matching category by name, link to its exact reference
-    if (backendCategories && Array.isArray(backendCategories)) {
-      const match = backendCategories.find((b: any) => {
-        const bName = typeof b === 'object' && b !== null ? b.name : String(b);
-        return bName.toLowerCase() === cat.title.toLowerCase();
-      });
-      if (match) {
-        return {
-          ...cat,
-          href: `/shop?category=${encodeURIComponent(match.reference || match.name || cat.title)}`,
-        };
-      }
-    }
-    return cat;
-  });
+  // Keep public links canonical so backend references or IDs never leak into the URL.
+  const displayList: CategoryItem[] = STATIC_CATEGORIES.map((cat) => ({
+    ...cat,
+    href: `/shop?category=${encodeURIComponent(cat.title)}`,
+  }));
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">

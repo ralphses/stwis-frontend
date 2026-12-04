@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Category, Product } from '@/types';
-import { getCategoryName } from '@/lib/products';
+import { getCategoryName, resolveCategoryName } from '@/lib/products';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Filter, SlidersHorizontal, Search, RotateCcw, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 
@@ -108,16 +108,16 @@ function ShopContent() {
   const fetchCatalog = async (page = 1) => {
     setLoading(true);
     try {
-      const categoryParam = (!selectedCategory || selectedCategory.toLowerCase() === 'all')
-        ? undefined
-        : selectedCategory;
+      const categoryParam = resolveCategoryName(selectedCategory, categories);
+      const isNumericCategory = /^\d+$/.test(selectedCategory.trim());
       const brandParam = (!selectedBrand || selectedBrand.toLowerCase() === 'all')
         ? undefined
         : [selectedBrand];
 
       const res = await api.getShop({
         keyword: keyword || undefined,
-        category: categoryParam,
+        // Resolve legacy numeric IDs client-side after the API returns its category list.
+        category: categoryParam && !isNumericCategory ? categoryParam : undefined,
         brand: brandParam,
         min_price: minPrice ? Number(minPrice) : undefined,
         max_price: maxPrice ? Number(maxPrice) : undefined,
@@ -146,9 +146,10 @@ function ShopContent() {
       }
 
 
-      // Filter by selected category (Laptops, Phones, Desktops, Accessories, Deals)
-      if (categoryParam) {
-        fetchedProducts = fetchedProducts.filter((p) => matchesCategory(p, categoryParam));
+      // Filter by selected category (including legacy IDs and references).
+      const effectiveCategory = resolveCategoryName(categoryParam, (res.data?.categories || categories) as Category[]);
+      if (effectiveCategory) {
+        fetchedProducts = fetchedProducts.filter((p) => matchesCategory(p, effectiveCategory));
       }
 
       // Client-side sorting for responsive updates
@@ -218,7 +219,10 @@ function ShopContent() {
             return (
               <button
                 key={c}
-                onClick={() => setSelectedCategory(c)}
+                onClick={() => {
+                  setSelectedCategory(c);
+                  router.push(`/shop?category=${encodeURIComponent(c)}`);
+                }}
                 className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-2xs cursor-pointer ${
                   isSelected
                     ? 'bg-[#06392f] text-white shadow-xs ring-2 ring-[#06392f]/20'

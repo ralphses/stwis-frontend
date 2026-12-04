@@ -17,6 +17,8 @@ export interface ProductFormData {
   quantity: number;
   grade: string;
   specifications: string;
+  description: string;
+  included_items: string;
   main_image_url: string;
   images: string[];
   featured: boolean;
@@ -47,6 +49,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [quantity, setQuantity] = useState<number>(10);
   const [grade, setGrade] = useState('Grade A');
   const [specifications, setSpecifications] = useState('');
+  const [description, setDescription] = useState('');
+  const [includedItems, setIncludedItems] = useState('');
   
   // Multiple images & cover image state
   const [images, setImages] = useState<string[]>([]);
@@ -74,6 +78,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       const persistedGrade = (initialData as any).grade || (initialData as any).condition || initialData.state;
       setGrade(persistedGrade || 'Grade A');
       setSpecifications(getSpecificationsFormValue(initialData.specifications));
+      setDescription(initialData.description || '');
+      setIncludedItems(initialData.included_items || '');
 
       // Collect existing images
       const initialImages: string[] = [];
@@ -103,6 +109,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setQuantity(10);
       setGrade('Grade A');
       setSpecifications('');
+      setDescription('');
+      setIncludedItems('');
       setImages([]);
       setCoverIndex(0);
       setUrlInput('');
@@ -185,6 +193,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     e.preventDefault();
     if (isSubmitting) return;
     if (!title.trim() || price <= 0) return;
+    if (!description.trim() || !includedItems.trim()) {
+      setSubmitError('About this product and What\'s Included are required.');
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError('');
@@ -201,6 +213,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         quantity,
         grade,
         specifications: specifications.trim(),
+        description: description.trim(),
+        included_items: includedItems.trim(),
         main_image_url: chosenCover.trim(),
         images,
         featured,
@@ -349,6 +363,36 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               placeholder="e.g. 256GB • Deep Purple • Battery 91% • Tested & Verified"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#06392f] focus:bg-white transition"
             />
+          </div>
+
+          {/* Required public product content */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                About this Product <span className="text-rose-500">*</span>
+              </label>
+              <textarea
+                required
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe the product, condition, testing, and key benefits"
+                className="w-full resize-y bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#06392f] focus:bg-white transition"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                What&apos;s Included <span className="text-rose-500">*</span>
+              </label>
+              <textarea
+                required
+                rows={4}
+                value={includedItems}
+                onChange={(e) => setIncludedItems(e.target.value)}
+                placeholder="e.g. Device, charger, cable, and warranty card"
+                className="w-full resize-y bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#06392f] focus:bg-white transition"
+              />
+            </div>
           </div>
 
           {/* Product Photos & Cover Image */}
