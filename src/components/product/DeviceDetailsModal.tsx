@@ -23,6 +23,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { Product } from '@/types';
+import { getSpecificationEntries } from '@/lib/products';
 
 // Fallback images pool for rich multi-angle slides
 const FALLBACK_SLIDES = [
@@ -128,6 +129,7 @@ export const DeviceDetailsModal: React.FC = () => {
 
   const grade = selectedDevice.grade || 'Grade A';
   const isGradeB = grade.includes('B');
+  const specificationEntries = getSpecificationEntries(selectedDevice.specifications);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -167,7 +169,7 @@ export const DeviceDetailsModal: React.FC = () => {
             {/* Left Column: Multi-Slide Image Carousel */}
             <div className="lg:col-span-6 flex flex-col items-center">
               {/* Main Image Slider Viewport */}
-              <div className="relative w-full aspect-square bg-[#f8faf9] rounded-2xl overflow-hidden border border-slate-100 flex items-center justify-center p-4 group">
+                <div className="relative w-full aspect-square bg-[#f8faf9] rounded-2xl overflow-hidden border border-slate-100 flex items-center justify-center p-2 sm:p-3 group">
                 {/* Condition Badge on Top Left */}
                 <div className="absolute top-3 left-3 z-10">
                   <span
@@ -196,7 +198,7 @@ export const DeviceDetailsModal: React.FC = () => {
                 <img
                   src={slides[currentSlide]}
                   alt={`${selectedDevice.title} - angle ${currentSlide + 1}`}
-                  className="max-h-[280px] sm:max-h-[320px] w-auto object-contain transition-all duration-300"
+                  className="max-w-[94%] max-h-[94%] w-auto h-auto object-contain transition-all duration-300"
                 />
 
                 {/* Left/Right Slide Arrows */}
@@ -301,41 +303,31 @@ export const DeviceDetailsModal: React.FC = () => {
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Product Specifications
                 </h3>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <HardDrive className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-medium">Specs</span>
-                      <span className="font-semibold text-slate-800 truncate block">
-                        {selectedDevice.specs || 'Standard'}
-                      </span>
-                    </div>
+                {specificationEntries.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {specificationEntries.map(({ label, value }) => {
+                      const normalizedLabel = label.toLowerCase();
+                      const Icon = normalizedLabel.includes('battery')
+                        ? Battery
+                        : normalizedLabel.includes('warranty')
+                        ? ShieldCheck
+                        : normalizedLabel.includes('network')
+                        ? Cpu
+                        : HardDrive;
+                      return (
+                        <div key={`${label}-${value}`} className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                          <Icon className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 block font-medium capitalize">{label.replace(/_/g, ' ')}</span>
+                            <span className="font-semibold text-slate-800 block break-words">{value}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <Battery className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-medium">Battery</span>
-                      <span className="font-semibold text-slate-800 block">Health 88% - 95%</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-medium">Warranty</span>
-                      <span className="font-semibold text-slate-800 block">6 Months Included</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <Cpu className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-medium">Network</span>
-                      <span className="font-semibold text-slate-800 block">Factory Unlocked</span>
-                    </div>
-                  </div>
-                </div>
+                ) : (
+                  <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-xl p-3">No specifications available for this product.</p>
+                )}
               </div>
 
               {/* Description */}

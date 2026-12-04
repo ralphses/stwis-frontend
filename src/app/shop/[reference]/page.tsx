@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { WriteReviewModal } from '@/components/product/WriteReviewModal';
 import { fetchLiveReviews, getProductReviews, ReviewItem } from '@/lib/reviews';
+import { getSpecificationEntries } from '@/lib/products';
 
 interface ProductDetailPageProps {
   params: Promise<{ reference: string }>;
@@ -183,11 +184,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
     setSelectedImage(allImages[newIdx].image_url);
   };
 
-  const getSpecs = (): Record<string, string> | null => {
-    if (!product?.specifications) return null;
-    if (typeof product.specifications === 'object') return product.specifications as Record<string, string>;
-    try { return JSON.parse(product.specifications as string); } catch { return null; }
-  };
+  const getSpecs = () => getSpecificationEntries(product?.specifications);
 
   if (loading) {
     return (
@@ -262,7 +259,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
             <img
               src={selectedImage || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80'}
               alt={product.title}
-              className="w-full h-full object-cover transition duration-500 group-hover:scale-[1.02]"
+              className="w-full h-full p-3 object-contain transition duration-500 group-hover:scale-[1.02]"
             />
             <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
               {product.featured && (
@@ -322,7 +319,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.image_url} alt={`View ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img src={img.image_url} alt={`View ${idx + 1}`} className="w-full h-full p-1 object-contain" />
                 </button>
               ))}
             </div>
@@ -508,12 +505,12 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
         </div>
         <div className="p-6">
           {activeTab === 'specs' && (
-            specs ? (
+            specs.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0">
-                {Object.entries(specs).map(([key, val]) => (
-                  <div key={key} className="flex justify-between items-center py-3 text-sm border-b border-slate-100">
-                    <span className="text-slate-500 font-medium capitalize">{key.replace(/_/g, ' ')}</span>
-                    <span className="font-semibold text-slate-900 text-right max-w-[60%]">{val}</span>
+                {specs.map(({ label, value }) => (
+                  <div key={`${label}-${value}`} className="flex justify-between items-center py-3 text-sm border-b border-slate-100">
+                    <span className="text-slate-500 font-medium capitalize">{label.replace(/_/g, ' ')}</span>
+                    <span className="font-semibold text-slate-900 text-right max-w-[60%]">{value}</span>
                   </div>
                 ))}
               </div>

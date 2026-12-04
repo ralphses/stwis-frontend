@@ -6,6 +6,48 @@ type ProductConditionSource = {
   state?: unknown;
 };
 
+export interface ProductSpecificationEntry {
+  label: string;
+  value: string;
+}
+
+export function getSpecificationEntries(value: Product['specifications']): ProductSpecificationEntry[] {
+  if (!value) return [];
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .filter(([, entry]) => entry !== null && entry !== undefined && String(entry).trim() !== '')
+      .map(([label, entry]) => ({ label, value: String(entry) }));
+  }
+
+  const text = value.trim();
+  if (!text) return [];
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return getSpecificationEntries(parsed as Record<string, string>);
+    }
+  } catch {
+    // Legacy products store their complete specification summary as plain text.
+  }
+  return [{ label: 'Specifications', value: text }];
+}
+
+export function getSpecificationsFormValue(value: Product['specifications']): string {
+  if (!value) return '';
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return getSpecificationsFormValue(parsed as Record<string, string>);
+      }
+    } catch {
+      return value;
+    }
+    return value;
+  }
+  return Object.entries(value).map(([label, entry]) => `${label}: ${String(entry)}`).join('\n');
+}
+
 const FAKER_CATEGORY_MAP: Record<string, string> = {
   'daniela pacocha': 'Phones',
   'maria anderson': 'Laptops',

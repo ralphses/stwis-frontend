@@ -200,6 +200,7 @@ export default function AdminProductsPage() {
             price: formData.price,
             original_price: formData.original_price,
             quantity: formData.quantity,
+            grade: formData.grade,
             main_image_url: formData.main_image_url,
             images: (formData.images || []).map((url, i) => ({
               id: Date.now() + i,
@@ -269,6 +270,7 @@ export default function AdminProductsPage() {
           original_price: formData.original_price ? Number(formData.original_price) : undefined,
           quantity: Number(formData.quantity) || 1,
           category: formData.category,
+          grade: formData.grade,
           main_image_url: formData.main_image_url,
           images: formData.images,
           specifications: formData.specifications,

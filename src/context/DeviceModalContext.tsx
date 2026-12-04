@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState } from 'react';
 import { Product } from '@/types';
-import { getConditionLabel } from '@/lib/products';
+import { getConditionLabel, getSpecificationEntries } from '@/lib/products';
 
 export interface DeviceDetailItem {
   id: number | string;
@@ -48,7 +48,7 @@ export const DeviceModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
       reference: device.reference,
       title: device.title,
       grade: getConditionLabel(device),
-      specs: (device as DeviceDetailItem).specs || (typeof device.specifications === 'string' ? device.specifications : 'Tested & Verified'),
+      specs: getSpecificationEntries(device.specifications).map((entry) => `${entry.label}: ${entry.value}`).join(' • '),
       price: priceNum || 0,
       image: mainImg,
       images: allImages,

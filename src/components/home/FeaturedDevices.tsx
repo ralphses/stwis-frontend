@@ -184,7 +184,7 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
                     <img
                       src={imgUrl}
                       alt={product.title}
-                      className="max-h-[160px] w-auto object-contain group-hover:scale-105 transition-transform duration-300"
+                      className="max-w-[94%] max-h-[94%] w-auto h-auto object-contain group-hover:scale-105 transition-transform duration-300"
                       loading="lazy"
                     />
                   </div>

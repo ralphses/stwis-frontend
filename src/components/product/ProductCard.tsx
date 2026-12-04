@@ -75,7 +75,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <img
           src={imageSrc}
           alt={product.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+          className="w-full h-full p-2 object-contain group-hover:scale-105 transition duration-500"
           loading="lazy"
         />
       </div>

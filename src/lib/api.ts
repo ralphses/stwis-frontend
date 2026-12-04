@@ -517,6 +517,7 @@ class ApiClient {
     original_price?: number | string;
     quantity?: number;
     category?: string;
+    grade?: string;
     main_image_url?: string;
     images?: string[];
     specifications?: string | Record<string, string>;
@@ -534,6 +535,7 @@ class ApiClient {
     original_price?: number | string;
     quantity?: number;
     category?: string;
+    grade?: string;
     main_image_url?: string;
     images?: string[];
     other_images?: string[];
@@ -553,6 +555,7 @@ class ApiClient {
     original_price?: number | string;
     quantity?: number;
     category?: string;
+    grade?: string;
     main_image_url?: string;
     images?: string[];
     specifications?: string | Record<string, string>;

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Package, Image as ImageIcon, Save, Check, UploadCloud, Link2, Trash2, Star, Plus, Flame } from 'lucide-react';
 import { Product } from '@/types';
-import { getCategoryName } from '@/lib/products';
+import { getCategoryName, getSpecificationsFormValue } from '@/lib/products';
 import { compressImage } from '@/lib/storage';
 import { isSafeHttpsUrl } from '@/lib/security';
 
@@ -71,9 +71,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       const rawOrig = (initialData as any).original_price || (initialData as any).minimum_bidding;
       setOriginalPrice(rawOrig ? Number(rawOrig) : undefined);
       setQuantity(initialData.quantity ?? 10);
-      setGrade((initialData as any).grade || 'Grade A');
-      const specs = typeof initialData.specifications === 'string' ? initialData.specifications : '';
-      setSpecifications(specs);
+      const persistedGrade = (initialData as any).grade || (initialData as any).condition || initialData.state;
+      setGrade(persistedGrade || 'Grade A');
+      setSpecifications(getSpecificationsFormValue(initialData.specifications));
 
       // Collect existing images
       const initialImages: string[] = [];

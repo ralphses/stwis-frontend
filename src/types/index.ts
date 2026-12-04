@@ -11,6 +11,8 @@ export interface Product {
   featured?: boolean;
   is_deal?: boolean;
   state?: string;
+  grade?: string;
+  condition?: string;
   main_image_url?: string;
   category_id?: number;
   current_rating?: number;
