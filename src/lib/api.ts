@@ -1,4 +1,4 @@
-import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, User, PartnerRequest, Transaction, ReviewItem } from '@/types';
+import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, User, PartnerRequest, Transaction, ReviewItem, DeliveryAssignment, DeliveryEvent, OrderProductItem, OrderShippingInfo } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://stwis.rccggoalsparish.com/api';
 
@@ -215,6 +215,7 @@ class ApiClient {
     address2?: string;
     landmark?: string;
     delivery_method?: string;
+    payment_method: 'online' | 'on_delivery';
     notes?: string;
     additionalInfo?: string;
     items?: Array<{ reference?: string; product?: string; quantity: number }>;
@@ -224,6 +225,9 @@ class ApiClient {
     total_price: number;
     status: string;
     payment_status?: string;
+    payment_method?: string;
+    delivery_status?: string;
+    amount_due?: number;
     payment_url?: string;
   }>> {
     return this.request('/orders', {
@@ -315,6 +319,74 @@ class ApiClient {
 
   async getOrder(reference: string): Promise<ApiResponse<Order>> {
     return this.request(`/orders/${reference}`);
+  }
+
+  async generateDeliveryOtp(reference: string): Promise<ApiResponse<{ otp: string; expires_at: string }>> {
+    return this.request(`/orders/${reference}/delivery-otp`, { method: 'POST' });
+  }
+
+  async assignDelivery(reference: string, data: {
+    delivery_person_name: string;
+    delivery_person_phone: string;
+    estimated_delivery_date?: string;
+    expires_in_days?: number;
+  }): Promise<ApiResponse<{ assignment: DeliveryAssignment; delivery_url: string }>> {
+    return this.request(`/admin/orders/${reference}/delivery/assign`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async revokeDelivery(reference: string): Promise<ApiResponse<unknown>> {
+    return this.request(`/admin/orders/${reference}/delivery/revoke`, { method: 'POST' });
+  }
+
+  async getDeliveryTimeline(reference: string): Promise<ApiResponse<{
+    order: Order;
+    assignments: DeliveryAssignment[];
+    events: DeliveryEvent[];
+  }>> {
+    return this.request(`/admin/orders/${reference}/delivery/timeline`);
+  }
+
+  async resolveDeliveryToken(token: string): Promise<ApiResponse<{
+    assignment: DeliveryAssignment;
+    order: {
+      reference: string;
+      order_no: string;
+      order_status: string;
+      delivery_status: string;
+      payment_method: string;
+      payment_status: string;
+      amount_due: number | string;
+      shipping?: OrderShippingInfo;
+      items?: OrderProductItem[];
+    };
+  }>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}`);
+  }
+
+  async startDelivery(token: string): Promise<ApiResponse<unknown>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}/start`, { method: 'POST' });
+  }
+
+  async failDelivery(token: string, reason: string): Promise<ApiResponse<unknown>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}/fail`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async completeDelivery(token: string, data: {
+    otp: string;
+    amount_collected?: number;
+    payment_method?: 'Cash' | 'Transfer' | 'POS';
+    payment_reference?: string;
+  }): Promise<ApiResponse<unknown>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   async updateAdminOrderStatus(
