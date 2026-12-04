@@ -29,7 +29,7 @@ export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
 
   const [checkoutStep, setCheckoutStep] = useState<'shipping' | 'payment'>('shipping');
-  const [paymentMethod, setPaymentMethod] = useState<'opay'>('opay');
+  const [paymentMethod, setPaymentMethod] = useState<'opay' | 'on_delivery'>('opay');
 
   const [states, setStates] = useState<string[]>([]);
   const [statesAndLgas, setStatesAndLgas] = useState<Record<string, string[]>>({});
@@ -50,6 +50,7 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [redirectingUrl, setRedirectingUrl] = useState<string | null>(null);
+  const [orderPlaced, setOrderPlaced] = useState<{ orderNo: string; paymentMethod: string } | null>(null);
 
   useEffect(() => {
     const fetchStates = async () => {
@@ -168,9 +169,16 @@ export default function CheckoutPage() {
         notes: formData.notes,
         additionalInfo: formData.notes || '',
         items: itemsPayload,
+        payment_method: paymentMethod === 'opay' ? 'online' : 'on_delivery',
       });
 
       if (res.success && res.data) {
+        if (paymentMethod === 'on_delivery') {
+          clearCart();
+          setOrderPlaced({ orderNo: res.data.order_no, paymentMethod: 'Pay on delivery' });
+          return;
+        }
+
         const payUrl = res.data.payment_url;
 
         if (payUrl && isSafePaymentUrl(payUrl)) {
@@ -203,6 +211,24 @@ export default function CheckoutPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (orderPlaced) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-6">
+        <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-3xl mx-auto flex items-center justify-center shadow-inner">
+          <CheckCircle2 className="w-10 h-10" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black text-slate-900">Order placed successfully</h1>
+          <p className="text-slate-500 text-sm">Order {orderPlaced.orderNo} is confirmed. Payment will be collected when your order is delivered.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row justify-center gap-3">
+          <Link href="/dashboard?tab=orders" className="bg-[#06392f] text-white font-bold px-6 py-3 rounded-xl text-sm">Track my order</Link>
+          <Link href="/shop" className="bg-slate-100 text-slate-700 font-bold px-6 py-3 rounded-xl text-sm">Continue shopping</Link>
+        </div>
+      </div>
+    );
+  }
 
   // Redirecting Overlay
   if (redirectingUrl) {
@@ -563,6 +589,24 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* Pay on Delivery Option */}
+                <div
+                  onClick={() => setPaymentMethod('on_delivery')}
+                  className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
+                    paymentMethod === 'on_delivery'
+                      ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
+                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${paymentMethod === 'on_delivery' ? 'border-[#06392f] bg-[#06392f]' : 'border-slate-300 bg-white'}`}>
+                    {paymentMethod === 'on_delivery' && <div className="w-2 h-2 rounded-full bg-white" />}
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 text-sm">Pay on delivery</span>
+                    <p className="text-xs text-slate-500 mt-1">Pay the delivery person by cash, transfer, or POS when your order arrives.</p>
+                  </div>
+                </div>
+
                 {/* Buyer Protection Guarantee */}
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 text-xs text-slate-600">
                   <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -591,6 +635,8 @@ export default function CheckoutPage() {
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" /> Processing Payment...
                       </>
+                    ) : paymentMethod === 'on_delivery' ? (
+                      <> <Truck className="w-4 h-4" /> Place order — pay on delivery </>
                     ) : (
                       <>
                         <Lock className="w-4 h-4" /> Pay ₦{cartTotal.toLocaleString('en-NG')} with OPay

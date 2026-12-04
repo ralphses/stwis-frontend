@@ -140,12 +140,44 @@ export interface Order {
   total_delivery_cost?: number | string;
   order_status: string;
   payment_status: string;
+  payment_method?: string;
+  delivery_status?: string;
+  estimated_delivery_date?: string;
+  delivered_at?: string;
+  amount_due?: number | string;
+  amount_collected?: number | string;
+  delivery_payment_method?: string;
+  delivery_payment_reference?: string;
+  delivery_failure_reason?: string;
+  delivery_assignments?: DeliveryAssignment[];
+  delivery_events?: DeliveryEvent[];
   shipping_address?: string;
   delivery_method?: string;
   created_at: string;
   order_products?: OrderProductItem[];
   orderProducts?: OrderProductItem[];
   shipping?: OrderShippingInfo;
+}
+
+export interface DeliveryAssignment {
+  id: number;
+  delivery_person_name: string;
+  delivery_person_phone: string;
+  status: string;
+  token_expires_at?: string;
+  assigned_at?: string;
+  started_at?: string;
+  completed_at?: string;
+}
+
+export interface DeliveryEvent {
+  id: number;
+  previous_status?: string;
+  new_status: string;
+  changed_by_type: string;
+  notes?: string;
+  failure_reason?: string;
+  created_at: string;
 }
 
 export interface Transaction {

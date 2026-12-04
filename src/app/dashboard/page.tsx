@@ -62,6 +62,7 @@ function DashboardContent() {
   // Orders state
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [deliveryOtps, setDeliveryOtps] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (activeTab === 'orders') {
@@ -125,6 +126,13 @@ function DashboardContent() {
     }
     setUser(null);
     router.push('/login');
+  };
+
+  const handleGenerateDeliveryOtp = async (reference: string) => {
+    const res = await api.generateDeliveryOtp(reference);
+    if (res.success && res.data?.otp) {
+      setDeliveryOtps((prev) => ({ ...prev, [reference]: res.data.otp }));
+    }
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -420,7 +428,7 @@ function DashboardContent() {
                 <p className="text-sm font-semibold text-slate-700">Loading your orders...</p>
               </div>
             ) : (() => {
-              const confirmedOrders = customerOrders.filter((o) => (o.payment_status || '').toLowerCase() === 'paid');
+              const confirmedOrders = customerOrders;
               if (confirmedOrders.length === 0) {
                 return (
                   <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200/80 shadow-xs text-center flex flex-col items-center justify-center min-h-[40vh]">
@@ -498,6 +506,30 @@ function DashboardContent() {
                         </div>
                       </div>
 
+                      <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Delivery progress</p>
+                            <p className="text-xs font-bold text-slate-800">{(order.delivery_status || status || 'PENDING').replaceAll('_', ' ')}</p>
+                          </div>
+                          <span className={`text-[11px] font-bold px-2 py-1 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {isPaid ? 'Paid' : 'Payment due on delivery'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                          {['CREATED', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'].map((step, index) => {
+                            const current = order.delivery_status || order.order_status || 'CREATED';
+                            const complete = current === 'DELIVERED' || (current === 'OUT_FOR_DELIVERY' && index < 3) || (current === 'PROCESSING' && index < 2) || (current === 'CREATED' && index < 1);
+                            return <React.Fragment key={step}><span className={complete ? 'text-emerald-700' : ''}>{step.replaceAll('_', ' ')}</span>{index < 3 && <span className="text-slate-300">→</span>}</React.Fragment>;
+                          })}
+                        </div>
+                        {(order.delivery_status === 'ASSIGNED' || order.delivery_status === 'OUT_FOR_DELIVERY') && (
+                          deliveryOtps[order.reference]
+                            ? <p className="text-sm font-black tracking-[0.3em] text-emerald-800">Delivery OTP: {deliveryOtps[order.reference]}</p>
+                            : <button onClick={() => handleGenerateDeliveryOtp(order.reference)} className="text-xs font-bold text-emerald-800 underline">Generate delivery OTP to share on WhatsApp</button>
+                        )}
+                      </div>
+
                       {/* Line Items */}
                       <div className="divide-y divide-slate-100">
                         {items.map((item, idx) => {
@@ -532,9 +564,9 @@ function DashboardContent() {
                       {/* Footer Info */}
                       <div className="border-t border-slate-100 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isPaid ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                             <CreditCard className="w-3 h-3" />
-                            Paid
+                            {isPaid ? 'Paid' : 'Pay on delivery'}
                           </span>
                           <span className="inline-flex items-center gap-1 text-slate-500 truncate text-[11px] max-w-[200px] sm:max-w-xs" title={deliveryLoc}>
                             <MapPin className="w-3 h-3 text-slate-400 shrink-0" />

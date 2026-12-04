@@ -6,6 +6,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useDeviceModal } from '@/context/DeviceModalContext';
 import { useFavorites } from '@/context/FavoritesContext';
+import { getCategoryName } from '@/lib/products';
 import { ShoppingBag, Check, Heart } from 'lucide-react';
 
 interface ProductCardProps {
@@ -85,7 +86,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {/* Category */}
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
             <span className="font-semibold text-emerald-800 truncate">
-              {product.category?.name || 'UK Used'}
+              {getCategoryName(product)}
             </span>
           </div>
 

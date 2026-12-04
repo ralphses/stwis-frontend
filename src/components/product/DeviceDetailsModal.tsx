@@ -175,7 +175,7 @@ export const DeviceDetailsModal: React.FC = () => {
                       isGradeB ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-[#06392f]'
                     }`}
                   >
-                    {grade} • UK Used
+                    {grade}
                   </span>
                 </div>
 
@@ -255,7 +255,7 @@ export const DeviceDetailsModal: React.FC = () => {
               {/* Category & Verified Badge */}
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                  {selectedDevice.category || 'UK-Used Products'}
+                  {selectedDevice.category || 'Quality Products'}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md">
                   <CheckCircle2 className="w-3.5 h-3.5" /> 100% Tested &amp; Certified

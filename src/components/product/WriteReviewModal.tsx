@@ -25,7 +25,7 @@ const RATING_LABELS = [
 ];
 
 const SUGGESTED_TAGS = [
-  'Pristine UK Used',
+  'Quality Checked',
   '100% Battery Health',
   'Lightning Fast Delivery',
   'Flawless Camera',

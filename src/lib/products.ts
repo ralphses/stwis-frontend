@@ -1,5 +1,11 @@
 import { Product } from '@/types';
 
+type ProductConditionSource = {
+  condition?: unknown;
+  grade?: unknown;
+  state?: unknown;
+};
+
 const FAKER_CATEGORY_MAP: Record<string, string> = {
   'daniela pacocha': 'Phones',
   'maria anderson': 'Laptops',
@@ -7,6 +13,23 @@ const FAKER_CATEGORY_MAP: Record<string, string> = {
   'xzavier christiansen': 'Accessories',
   'oleta douglas': 'Phones',
 };
+
+/**
+ * Resolve the condition/grade shown for a product without assuming that all
+ * inventory is used or sourced from the UK.
+ */
+export function getConditionLabel(
+  product?: ProductConditionSource | null,
+): string {
+  const source = product as ProductConditionSource | undefined;
+  const value = source?.condition ?? source?.grade ?? source?.state;
+
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim();
+  }
+
+  return 'Quality Product';
+}
 
 /**
  * Robust helper to retrieve or infer the display category of a product.

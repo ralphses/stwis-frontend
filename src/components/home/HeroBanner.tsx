@@ -19,7 +19,7 @@ export const HeroBanner: React.FC = () => {
         {/* Soft mobile gradient mask to preserve text contrast over background devices on small screens */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#ecf7f2]/95 via-[#ecf7f2]/85 to-transparent md:from-transparent md:via-transparent md:to-transparent pointer-events-none" />
 
-        {/* Floating "Premium UK-Used Devices" Badge at Top Right */}
+        {/* Floating quality-products badge at top right */}
         <div className="absolute top-5 right-5 sm:top-8 sm:right-10 lg:top-10 lg:right-16 z-20 pointer-events-none select-none">
           <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
             {/* Delicate Teal Arc / Circle line */}
@@ -44,7 +44,7 @@ export const HeroBanner: React.FC = () => {
                 Premium
               </span>
               <span className="block font-bold text-[#06392f] text-xs sm:text-[13px] tracking-tight -mt-0.5">
-                UK-Used Products
+                Quality Products
               </span>
             </div>
           </div>
@@ -55,7 +55,7 @@ export const HeroBanner: React.FC = () => {
           <div className="max-w-xl lg:max-w-lg space-y-6">
             {/* Pill Tag */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#d3ece1]/90 border border-[#b6e2d2] text-[#06392f] text-[11px] sm:text-xs font-bold tracking-wider uppercase shadow-2xs backdrop-blur-xs">
-              <span>UK USED</span>
+              <span>NEW &amp; USED</span>
               <span className="text-emerald-500/70 font-normal">|</span>
               <span>TESTED</span>
               <span className="text-emerald-500/70 font-normal">|</span>
@@ -70,7 +70,7 @@ export const HeroBanner: React.FC = () => {
 
             {/* Subtitle */}
             <p className="text-[#2b4c43] text-sm sm:text-base leading-relaxed max-w-md font-normal">
-              Carefully selected UK-used phones, laptops, desktops and accessories — tested and ready for you in Nigeria.
+              Explore quality new and used phones, laptops, desktops and accessories — tested and ready for you in Nigeria.
             </p>
 
             {/* CTA Buttons */}

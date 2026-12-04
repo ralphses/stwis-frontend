@@ -126,7 +126,7 @@ export const AuthModal: React.FC = () => {
           <p className="text-xs text-slate-500">
             {authModalMode === 'signin'
               ? 'Sign in to access your saved devices, orders, and cart'
-              : 'Join Stwis for verified UK-used devices and fast delivery'}
+              : 'Join Stwis for quality products and fast delivery'}
           </p>
         </div>
 

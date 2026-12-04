@@ -107,6 +107,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({
                     <span className="font-extrabold text-slate-900">
                       ₦{totalPrice.toLocaleString('en-NG')}
                     </span>
+                    <span className="block text-[10px] text-slate-500 mt-1">{order.payment_method || 'Online'} · {order.payment_status || 'unpaid'}</span>
                   </td>
 
                   {/* Fulfillment Status */}
@@ -125,11 +126,12 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({
                       }`}
                       aria-label="Change Fulfillment Status"
                     >
-                      <option value="Pending">Pending</option>
-                      <option value="Processing">Processing</option>
-                      <option value="Delivered">Delivered</option>
-                      <option value="Cancelled">Cancelled</option>
+                      <option value="PENDING">Pending</option>
+                      <option value="PROCESSING">Processing</option>
+                      <option value="DELIVERED">Delivered</option>
+                      <option value="CANCELED">Cancelled</option>
                     </select>
+                    <span className="block text-[10px] text-slate-500 mt-1">Delivery: {order.delivery_status || 'PENDING'}</span>
                   </td>
 
                   {/* Action */}

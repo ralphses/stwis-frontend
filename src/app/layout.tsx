@@ -11,8 +11,8 @@ import { Footer } from '@/components/layout/Footer';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 
 export const metadata: Metadata = {
-  title: 'Stwis - Quality Products. Better Prices. | UK Used Phones, Laptops & Desktops',
-  description: 'Carefully selected UK-used phones, laptops, desktops and accessories — tested and ready for you in Nigeria with nationwide delivery and warranty.',
+  title: 'Stwis - Quality Products. Better Prices. | New & Used Phones, Laptops & Desktops',
+  description: 'Shop quality new and used phones, laptops, desktops and accessories in Nigeria, with nationwide delivery and warranty on selected products.',
   icons: {
     icon: '/logo.png',
     shortcut: '/logo.png',

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X, 
   Package, 
@@ -14,7 +14,8 @@ import {
   Truck, 
   AlertCircle
 } from 'lucide-react';
-import { Order } from '@/types';
+import { DeliveryEvent, Order } from '@/types';
+import { api } from '@/lib/api';
 
 interface OrderDetailsModalProps {
   order: Order | null;
@@ -29,6 +30,28 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   onClose,
   onStatusChange,
 }) => {
+  const [driverName, setDriverName] = useState('');
+  const [driverPhone, setDriverPhone] = useState('');
+  const [deliveryUrl, setDeliveryUrl] = useState('');
+  const [assignmentMessage, setAssignmentMessage] = useState('');
+  const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [deliveryEvents, setDeliveryEvents] = useState<DeliveryEvent[]>([]);
+
+  useEffect(() => {
+    const assignment = order?.delivery_assignments?.find((item) => item.status !== 'REVOKED');
+    setDriverName(assignment?.delivery_person_name || '');
+    setDriverPhone(assignment?.delivery_person_phone || '');
+    setDeliveryUrl('');
+    setAssignmentMessage('');
+    if (order) {
+      api.getDeliveryTimeline(order.reference).then((res) => {
+        if (res.success && res.data) setDeliveryEvents(res.data.events || []);
+      });
+    } else {
+      setDeliveryEvents([]);
+    }
+  }, [order]);
+
   if (!isOpen || !order) return null;
 
   const orderNum = order.order_no || `ORD-${order.reference.slice(0, 8).toUpperCase()}`;
@@ -47,6 +70,30 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   const items = order.orderProducts || order.order_products || [];
   const totalPrice = typeof order.total_price === 'string' ? parseFloat(order.total_price) : Number(order.total_price);
   const deliveryFee = typeof order.total_delivery_cost === 'string' ? parseFloat(order.total_delivery_cost) : (Number(order.total_delivery_cost) || 0);
+  const handleAssignDelivery = async () => {
+    if (!driverName.trim() || !driverPhone.trim()) {
+      setAssignmentMessage('Enter the delivery person name and phone number.');
+      return;
+    }
+    setAssignmentLoading(true);
+    const res = await api.assignDelivery(order.reference, {
+      delivery_person_name: driverName.trim(),
+      delivery_person_phone: driverPhone.trim(),
+    });
+    if (res.success && res.data) {
+      setDeliveryUrl(res.data.delivery_url);
+      setAssignmentMessage('Delivery assigned. Copy the secure link and share it through WhatsApp.');
+      setDeliveryEvents((prev) => [{ id: Date.now(), previous_status: order.delivery_status, new_status: 'ASSIGNED', changed_by_type: 'ADMIN', notes: 'Delivery assigned', created_at: new Date().toISOString() }, ...prev]);
+    } else setAssignmentMessage(res.message || 'Unable to assign delivery.');
+    setAssignmentLoading(false);
+  };
+
+  const handleRevokeDelivery = async () => {
+    setAssignmentLoading(true);
+    const res = await api.revokeDelivery(order.reference);
+    setAssignmentMessage(res.success ? 'Delivery assignment revoked.' : (res.message || 'Unable to revoke assignment.'));
+    setAssignmentLoading(false);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -259,6 +306,25 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
           </div>
 
           {/* Status Management Bar */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-xs font-bold text-slate-900">Payment & delivery</p><p className="text-[11px] text-slate-500">Payment: {order.payment_status || 'unpaid'} · Method: {order.payment_method || 'Online'}</p></div>
+              <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-800">{order.delivery_status || 'PENDING'}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input value={driverName} onChange={(e) => setDriverName(e.target.value)} placeholder="Delivery person name" className="text-xs border border-slate-200 rounded-xl px-3 py-2.5" />
+              <input value={driverPhone} onChange={(e) => setDriverPhone(e.target.value)} placeholder="Delivery person phone" className="text-xs border border-slate-200 rounded-xl px-3 py-2.5" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={handleAssignDelivery} disabled={assignmentLoading} className="px-3 py-2 rounded-xl bg-[#06392f] text-white text-xs font-bold disabled:opacity-50">{assignmentLoading ? 'Saving...' : 'Assign delivery'}</button>
+              <button onClick={handleRevokeDelivery} disabled={assignmentLoading} className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50">Revoke link</button>
+              {deliveryUrl && <button onClick={() => navigator.clipboard.writeText(deliveryUrl)} className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Copy secure link</button>}
+            </div>
+            {assignmentMessage && <p className="text-[11px] text-slate-600">{assignmentMessage}</p>}
+            {deliveryUrl && <p className="text-[10px] text-slate-400 break-all">{deliveryUrl}</p>}
+            {deliveryEvents.length > 0 && <div className="border-t border-slate-200 pt-3 space-y-2"><p className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Delivery timeline</p>{deliveryEvents.slice(0, 5).map((event) => <div key={event.id} className="flex items-start justify-between gap-3 text-[11px]"><span className="font-semibold text-slate-700">{event.new_status.replaceAll('_', ' ')}</span><span className="text-slate-400">{new Date(event.created_at).toLocaleString()}</span></div>)}</div>}
+          </div>
+
           <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-emerald-950">Update Fulfillment Status</p>
@@ -270,10 +336,16 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 onChange={(e) => onStatusChange?.(order.id, e.target.value)}
                 className="bg-white border border-emerald-300 text-xs font-semibold text-slate-800 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs"
               >
-                <option value="Pending">Pending</option>
-                <option value="Processing">Processing</option>
-                <option value="Delivered">Delivered</option>
-                <option value="Cancelled">Cancelled</option>
+                <option value="CREATED">Created</option>
+                <option value="CONFIRMED">Confirmed</option>
+                <option value="PROCESSING">Processing</option>
+                <option value="READY_FOR_DISPATCH">Ready for dispatch</option>
+                <option value="ASSIGNED">Assigned</option>
+                <option value="OUT_FOR_DELIVERY">Out for delivery</option>
+                <option value="DELIVERED">Delivered</option>
+                <option value="DELIVERY_FAILED">Delivery failed</option>
+                <option value="CANCELED">Cancelled</option>
+                <option value="RETURNED">Returned</option>
               </select>
             </div>
           </div>

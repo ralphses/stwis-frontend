@@ -38,7 +38,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Processing' | 'Delivered' | 'Cancelled'>('All');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
   
   // Selected Order for Details View
@@ -120,7 +120,8 @@ export default function AdminOrdersPage() {
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       // Status match
-      if (statusFilter !== 'All' && order.order_status?.toLowerCase() !== statusFilter.toLowerCase()) {
+      const normalizedFilter = statusFilter.replaceAll(' ', '_').toUpperCase().replace('CANCELLED', 'CANCELED');
+      if (statusFilter !== 'All' && order.order_status?.toUpperCase() !== normalizedFilter) {
         return false;
       }
 
@@ -263,9 +264,10 @@ export default function AdminOrdersPage() {
 
             {/* Status Filter Tabs (Touch-friendly horizontal scroll) */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-3 mb-2 no-scrollbar">
-              {(['All', 'Pending', 'Processing', 'Delivered', 'Cancelled'] as const).map((tab) => {
+              {(['All', 'Pending', 'Processing', 'Ready for Dispatch', 'Assigned', 'Out for Delivery', 'Delivered', 'Delivery Failed', 'Cancelled'] as const).map((tab) => {
                 const isActive = statusFilter === tab;
-                const count = tab === 'All' ? orders.length : orders.filter((o) => o.order_status?.toLowerCase() === tab.toLowerCase()).length;
+                const normalizedTab = tab.replaceAll(' ', '_').toUpperCase().replace('CANCELLED', 'CANCELED');
+                const count = tab === 'All' ? orders.length : orders.filter((o) => o.order_status?.toUpperCase() === normalizedTab).length;
 
                 return (
                   <button

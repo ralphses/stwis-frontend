@@ -10,7 +10,7 @@ import { useFavorites } from '@/context/FavoritesContext';
 import { getDashboardPath, normalizeRole, isAdminRole, isPartnerRole } from '@/lib/auth';
 
 const ANNOUNCEMENT_ITEMS = [
-  { icon: ShieldCheck, text: 'UK USED PRODUCTS', highlight: true },
+  { icon: ShieldCheck, text: 'NEW & USED PRODUCTS', highlight: true },
   { icon: BadgeCheck, text: 'TESTED & VERIFIED', highlight: false },
   { icon: Truck, text: 'NATIONWIDE DELIVERY', highlight: false },
   { icon: ShieldCheck, text: 'WARRANTY AVAILABLE', highlight: false },

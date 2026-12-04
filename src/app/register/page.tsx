@@ -63,7 +63,7 @@ export default function RegisterPage() {
             />
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Create an Account</h1>
-          <p className="text-slate-500 text-xs">Join Stwis for verified UK-used products and fast delivery</p>
+          <p className="text-slate-500 text-xs">Join Stwis for quality new and used products with fast delivery</p>
         </div>
 
         {/* Social Options */}

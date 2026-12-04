@@ -9,6 +9,7 @@ import { useDeviceModal } from '@/context/DeviceModalContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { Product } from '@/types';
 import { api } from '@/lib/api';
+import { getConditionLabel } from '@/lib/products';
 
 interface FeaturedDevicesProps {
   apiProducts?: Product[];
@@ -94,7 +95,7 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
             Featured Products
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-1 sm:line-clamp-none">
-            Hand-picked, thoroughly inspected UK used products in top tier condition
+            Hand-picked products, thoroughly inspected and selected for quality
           </p>
         </div>
         <Link
@@ -137,7 +138,7 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
             {displayProducts.slice(0, 4).map((product) => {
               const isLiked = isFavorite(product.reference);
               const isAdded = addedItems[product.reference];
-              const grade = (product as any).grade || product.state || 'Grade A';
+              const grade = getConditionLabel(product);
               const isGradeB = grade.toLowerCase().includes('b');
               const priceNum = typeof product.price === 'string' ? parseFloat(product.price) : Number(product.price);
               const specs = typeof product.specifications === 'string'

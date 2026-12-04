@@ -65,7 +65,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
 
   // Order settings
   const [deliveryMethod, setDeliveryMethod] = useState('Nationwide Delivery');
-  const [orderStatus, setOrderStatus] = useState<'Pending' | 'Processing' | 'Delivered'>('Processing');
+  const [orderStatus, setOrderStatus] = useState<'PENDING' | 'PROCESSING' | 'DELIVERED'>('PROCESSING');
   const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
   const [notes, setNotes] = useState('');
 
@@ -180,6 +180,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
         lga: lga || 'Central',
         address: address.trim(),
         delivery_method: deliveryMethod,
+        payment_method: paymentStatus === 'unpaid' ? 'on_delivery' : 'online',
         notes: notes ? `[Admin Created Order] ${notes}` : '[Admin Created Order for Customer]',
         items: items.map((i) => ({
           reference: i.product.reference,
@@ -517,9 +518,9 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                   onChange={(e) => setOrderStatus(e.target.value as any)}
                   className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#06392f]"
                 >
-                  <option value="Processing">Processing</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Delivered">Delivered</option>
+                  <option value="PROCESSING">Processing</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="DELIVERED">Delivered</option>
                 </select>
               </div>
 
