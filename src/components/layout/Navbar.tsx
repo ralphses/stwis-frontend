@@ -33,6 +33,8 @@ export const Navbar: React.FC = () => {
   }, []);
 
   const displayCount = mounted ? cartCount : 0;
+  const normalizedUserRole = normalizeRole(user?.role);
+  const showPartnerApplication = mounted && isAuthenticated && normalizedUserRole === 'customer';
 
   // Don't render navbar on admin routes
   if (pathname && pathname.startsWith('/admin')) {
@@ -166,13 +168,18 @@ export const Navbar: React.FC = () => {
           {/* Action Area: Auth / Profile, Wishlist, Cart */}
           <div className="flex items-center space-x-2 sm:space-x-3">
             {/* Become a Partner / Partner Portal Button */}
-            <Link
-              href={user?.role?.toLowerCase() === 'partner' ? '/partner/dashboard' : '/become-a-partner'}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-[#06392f] border border-emerald-200/80 hover:bg-emerald-100 hover:text-[#03241e] transition shadow-2xs whitespace-nowrap"
-            >
-              <Store className="w-3.5 h-3.5 text-emerald-700" />
-              <span>{user?.role?.toLowerCase() === 'partner' ? 'Partner Portal' : 'Become a Partner'}</span>
-            </Link>
+            {normalizedUserRole === 'partner' && (
+              <Link href="/partner/dashboard" className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-[#06392f] border border-emerald-200/80 hover:bg-emerald-100 hover:text-[#03241e] transition shadow-2xs whitespace-nowrap">
+                <Store className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Partner Portal</span>
+              </Link>
+            )}
+            {showPartnerApplication && (
+              <Link href="/become-a-partner" className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-[#06392f] border border-emerald-200/80 hover:bg-emerald-100 hover:text-[#03241e] transition shadow-2xs whitespace-nowrap">
+                <Store className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Become a Partner</span>
+              </Link>
+            )}
 
             {!isAuthenticated ? (
               <button
@@ -288,19 +295,18 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-b border-slate-200 px-5 pt-3 pb-5 space-y-3 shadow-lg">
           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Menu</div>
-          <Link
-            href={user?.role?.toLowerCase() === 'partner' ? '/partner/dashboard' : '/become-a-partner'}
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50 text-[#06392f] border border-emerald-200/80 font-semibold text-xs transition"
-          >
-            <span className="flex items-center gap-2">
-              <Store className="w-4 h-4 text-emerald-700" />
-              {user?.role?.toLowerCase() === 'partner' ? 'Partner Portal' : 'Become a Partner'}
-            </span>
-            <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-full font-bold">
-              {user?.role?.toLowerCase() === 'partner' ? 'Portal' : 'Sell'}
-            </span>
-          </Link>
+          {normalizedUserRole === 'partner' && (
+            <Link href="/partner/dashboard" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50 text-[#06392f] border border-emerald-200/80 font-semibold text-xs transition">
+              <span className="flex items-center gap-2"><Store className="w-4 h-4 text-emerald-700" />Partner Portal</span>
+              <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-full font-bold">Portal</span>
+            </Link>
+          )}
+          {showPartnerApplication && (
+            <Link href="/become-a-partner" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50 text-[#06392f] border border-emerald-200/80 font-semibold text-xs transition">
+              <span className="flex items-center gap-2"><Store className="w-4 h-4 text-emerald-700" />Become a Partner</span>
+              <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-full font-bold">Sell</span>
+            </Link>
+          )}
           <nav className="flex flex-col space-y-2 text-sm font-medium text-slate-700">
             {navLinks.map((item) => (
               <a

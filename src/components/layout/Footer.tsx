@@ -5,12 +5,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { normalizeRole } from '@/lib/auth';
 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const pathname = usePathname();
+  const { user, isAuthenticated } = useAuth();
+  const showPartnerApplication = isAuthenticated && normalizeRole(user?.role) === 'customer';
 
   // Don't render footer on admin routes
   if (pathname && pathname.startsWith('/admin')) {
@@ -89,7 +93,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-emerald-200/80">
               <li><Link href="/shop" className="hover:text-white transition">About Stwis</Link></li>
               <li><Link href="/shop" className="hover:text-white transition">Our Process</Link></li>
-              <li><Link href="/become-a-partner" className="hover:text-white transition">Become a Partner</Link></li>
+              {showPartnerApplication && <li><Link href="/become-a-partner" className="hover:text-white transition">Become a Partner</Link></li>}
               <li><Link href="/shop" className="hover:text-white transition">Terms & Conditions</Link></li>
               <li><Link href="/shop" className="hover:text-white transition">Privacy Policy</Link></li>
             </ul>

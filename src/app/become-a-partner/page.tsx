@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { normalizeRole } from '@/lib/auth';
 import {
   Building2,
   User,
@@ -52,6 +54,7 @@ const FAQS = [
 ];
 
 export default function BecomeAPartnerPage() {
+  const { user, isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const [formData, setFormData] = useState({
     business_name: '',
     contact_name: '',
@@ -105,6 +108,10 @@ export default function BecomeAPartnerPage() {
         description: formData.description,
       });
 
+      if (!res.success) {
+        throw new Error(res.message || 'Failed to submit application.');
+      }
+
       setReference(res.data?.request?.reference || `PRT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`);
       setSubmitted(true);
       window.scrollTo({ top: 300, behavior: 'smooth' });
@@ -114,6 +121,38 @@ export default function BecomeAPartnerPage() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return <div className="min-h-screen bg-slate-50 flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-[#06392f]" /></div>;
+  }
+
+  const isCustomer = isAuthenticated && normalizeRole(user?.role) === 'customer';
+  if (!isCustomer) {
+    const isUnauthenticated = !isAuthenticated;
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-16">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#06392f] flex items-center justify-center"><Store className="w-7 h-7" /></div>
+          <h1 className="mt-5 text-2xl font-black text-slate-900">Customer account required</h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-500">
+            {isUnauthenticated
+              ? 'Only signed-in Customer accounts can apply to become a Stwis partner.'
+              : 'Only Customer accounts can apply to become a Stwis partner. Your current role cannot submit an application.'}
+          </p>
+          <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+            {isUnauthenticated ? (
+              <>
+                <button type="button" onClick={() => openAuthModal('signin')} className="px-5 py-2.5 rounded-xl bg-[#06392f] text-white text-sm font-semibold">Sign in</button>
+                <button type="button" onClick={() => openAuthModal('signup')} className="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Create Customer Account</button>
+              </>
+            ) : (
+              <Link href="/" className="px-5 py-2.5 rounded-xl bg-[#06392f] text-white text-sm font-semibold">Return to Store</Link>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
