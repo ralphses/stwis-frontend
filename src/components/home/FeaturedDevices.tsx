@@ -179,12 +179,12 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
                   </div>
 
                   {/* Product Image */}
-                  <div className="my-3 h-48 sm:h-auto sm:aspect-square flex items-center justify-center overflow-hidden bg-slate-50/50 rounded-xl p-3 sm:p-2">
+                  <div className="my-3 h-48 sm:h-auto sm:aspect-square flex items-center justify-center overflow-hidden bg-slate-50/50 rounded-xl p-1 sm:p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={imgUrl}
                       alt={product.title}
-                      className="max-w-[94%] max-h-[94%] w-auto h-auto object-contain group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-contain scale-[1.06] group-hover:scale-[1.1] transition-transform duration-300"
                       loading="lazy"
                     />
                   </div>
