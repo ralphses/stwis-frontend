@@ -568,13 +568,14 @@ export default function CheckoutPage() {
                       {paymentMethod === 'opay' && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
+                        <img src="/opay-logo.jpg" alt="OPay" className="h-9 w-9 rounded-lg object-contain" />
                         <span className="font-bold text-slate-900 text-sm">
                           OPay Secure Checkout
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        Pay with Debit/Credit Card (Mastercard, Visa, Verve), Direct Bank Transfer, USSD, or OPay Wallet.
+                        Pay securely through OPay with debit or credit cards, direct bank transfer, USSD, or your OPay Wallet. You’ll be redirected to OPay’s hosted checkout to complete payment.
                       </p>
                     </div>
                   </div>
@@ -603,8 +604,12 @@ export default function CheckoutPage() {
                 >
                   <input type="radio" checked={paymentMethod === 'opay' && paymentGateway === '9psb'} onChange={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }} />
                   <div>
-                    <span className="font-bold text-slate-900 text-sm">9PSB</span>
-                    <p className="text-xs text-slate-500 mt-1">Alternative secure payment provider (available when enabled).</p>
+                    <div className="flex items-center gap-3">
+                      <img src="/9psb-logo.png" alt="9PSB Payment Service Bank" className="h-10 w-auto max-w-[150px] object-contain" />
+                      <span className="font-bold text-slate-900 text-sm">Secure Checkout</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">Pay securely through 9PSB using its supported digital payment channels. You’ll be redirected to 9PSB to complete payment.</p>
+                    <span className="inline-flex mt-2 px-2 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">Available when enabled</span>
                   </div>
                 </div>
 
