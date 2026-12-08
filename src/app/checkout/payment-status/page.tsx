@@ -85,11 +85,16 @@ function PaymentStatusContent() {
 
   const handleRetryPayment = async () => {
     if (!reference) return;
+    const paymentWindow = window.open('about:blank', '_blank');
     setIsRetrying(true);
     try {
       const res = await api.initiatePayment(reference);
       if (res.success && isSafePaymentUrl(res.data?.payment_url)) {
-        window.location.href = res.data.payment_url;
+        if (paymentWindow && !paymentWindow.closed) {
+          paymentWindow.location.href = res.data.payment_url;
+        } else {
+          window.open(res.data.payment_url, '_blank', 'noopener,noreferrer');
+        }
       } else {
         alert(res.message || 'Unable to start payment session. Please try again.');
       }
@@ -109,7 +114,7 @@ function PaymentStatusContent() {
         <div className="space-y-2">
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">Verifying Payment...</h2>
           <p className="text-slate-500 text-sm max-w-sm mx-auto">
-            Please hold on while we verify your transaction status with the OPay gateway.
+            Please hold on while we verify your transaction status with the payment provider.
           </p>
         </div>
       </div>

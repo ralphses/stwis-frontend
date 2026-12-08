@@ -131,6 +131,9 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     setErrorMessage('');
+    // Open the tab from the user gesture before awaiting the API so browser
+    // popup blockers do not prevent the gateway checkout from opening.
+    const paymentWindow = paymentMethod === 'opay' ? window.open('about:blank', '_blank') : null;
 
     try {
       // Sync items to backend
@@ -186,8 +189,12 @@ export default function CheckoutPage() {
 
         if (payUrl && isSafePaymentUrl(payUrl)) {
           setRedirectingUrl(payUrl);
-          // Transfer to OPay Cashier gateway immediately
-          window.location.href = payUrl;
+          if (paymentWindow && !paymentWindow.closed) {
+            paymentWindow.location.href = payUrl;
+            router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
+          } else {
+            window.open(payUrl, '_blank', 'noopener,noreferrer');
+          }
           return;
         }
 
@@ -196,7 +203,12 @@ export default function CheckoutPage() {
           const initRes = await api.initiatePayment(res.data.order_reference);
           if (initRes.success && isSafePaymentUrl(initRes.data?.payment_url)) {
             setRedirectingUrl(initRes.data.payment_url);
-            window.location.href = initRes.data.payment_url;
+            if (paymentWindow && !paymentWindow.closed) {
+              paymentWindow.location.href = initRes.data.payment_url;
+              router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
+            } else {
+              window.open(initRes.data.payment_url, '_blank', 'noopener,noreferrer');
+            }
             return;
           }
         } catch (e) {
@@ -242,10 +254,10 @@ export default function CheckoutPage() {
         </div>
         <div className="space-y-2">
           <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Transferring to OPay Secure Checkout...
+            Opening secure payment checkout...
           </h2>
           <p className="text-slate-500 text-sm max-w-md mx-auto">
-            Please wait while we redirect you to complete your secure payment.
+            Your payment provider is opening in a new tab. Keep this tab open to monitor confirmation.
           </p>
         </div>
         <div className="pt-4">
