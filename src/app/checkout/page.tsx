@@ -131,10 +131,6 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     setErrorMessage('');
-    // Open the tab from the user gesture before awaiting the API so browser
-    // popup blockers do not prevent the gateway checkout from opening.
-    const paymentWindow = paymentMethod === 'opay' ? window.open('about:blank', '_blank') : null;
-
     try {
       // Sync items to backend
       for (const item of cartItems) {
@@ -188,13 +184,7 @@ export default function CheckoutPage() {
         const payUrl = res.data.payment_url;
 
         if (payUrl && isSafePaymentUrl(payUrl)) {
-          setRedirectingUrl(payUrl);
-          if (paymentWindow && !paymentWindow.closed) {
-            paymentWindow.location.href = payUrl;
-            router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
-          } else {
-            window.open(payUrl, '_blank', 'noopener,noreferrer');
-          }
+          window.location.assign(payUrl);
           return;
         }
 
@@ -202,13 +192,7 @@ export default function CheckoutPage() {
         try {
           const initRes = await api.initiatePayment(res.data.order_reference);
           if (initRes.success && isSafePaymentUrl(initRes.data?.payment_url)) {
-            setRedirectingUrl(initRes.data.payment_url);
-            if (paymentWindow && !paymentWindow.closed) {
-              paymentWindow.location.href = initRes.data.payment_url;
-              router.push(`/checkout/payment-status?reference=${res.data.order_reference}`);
-            } else {
-              window.open(initRes.data.payment_url, '_blank', 'noopener,noreferrer');
-            }
+            window.location.assign(initRes.data.payment_url);
             return;
           }
         } catch (e) {

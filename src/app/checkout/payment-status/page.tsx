@@ -85,16 +85,11 @@ function PaymentStatusContent() {
 
   const handleRetryPayment = async () => {
     if (!reference) return;
-    const paymentWindow = window.open('about:blank', '_blank');
     setIsRetrying(true);
     try {
       const res = await api.initiatePayment(reference);
       if (res.success && isSafePaymentUrl(res.data?.payment_url)) {
-        if (paymentWindow && !paymentWindow.closed) {
-          paymentWindow.location.href = res.data.payment_url;
-        } else {
-          window.open(res.data.payment_url, '_blank', 'noopener,noreferrer');
-        }
+        window.location.assign(res.data.payment_url);
       } else {
         alert(res.message || 'Unable to start payment session. Please try again.');
       }

@@ -1,9 +1,11 @@
-const ALLOWED_PAYMENT_HOSTS = new Set(
-  (process.env.NEXT_PUBLIC_PAYMENT_HOSTS || '')
+const ALLOWED_PAYMENT_HOSTS = new Set([
+  'sandboxcashier.opaycheckout.com',
+  'cashier.opaycheckout.com',
+  ...((process.env.NEXT_PUBLIC_PAYMENT_HOSTS || '')
     .split(',')
     .map((host) => host.trim().toLowerCase())
-    .filter(Boolean),
-);
+    .filter(Boolean)),
+]);
 
 export function isSafeHttpsUrl(value: unknown, allowedHosts?: Set<string>): value is string {
   if (typeof value !== 'string' || !value.trim()) return false;
