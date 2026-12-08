@@ -16,6 +16,17 @@ export default function CartPage() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponMessage, setCouponMessage] = useState('');
   const [couponError, setCouponError] = useState('');
+  const [stockMessage, setStockMessage] = useState('');
+
+  const handleQuantityChange = async (productReference: string, quantity: number, available?: number) => {
+    setStockMessage('');
+    const updated = await updateQuantity(productReference, quantity);
+    if (!updated) {
+      setStockMessage(available !== undefined
+        ? `Only ${available} unit${available === 1 ? '' : 's'} available for this product.`
+        : 'The requested quantity is not available.');
+    }
+  };
 
   const handleProceedCheckout = () => {
     if (!isAuthenticated) {
@@ -121,19 +132,26 @@ export default function CartPage() {
                 {/* Quantity Controls */}
                 <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
                   <button
-                    onClick={() => updateQuantity(product.reference, item.quantity - 1)}
+                    onClick={() => handleQuantityChange(product.reference, item.quantity - 1, product.quantity)}
                     className="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold"
                   >
                     -
                   </button>
                   <span className="px-3 py-1 text-xs font-bold text-slate-900">{item.quantity}</span>
                   <button
-                    onClick={() => updateQuantity(product.reference, item.quantity + 1)}
-                    className="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold"
+                    onClick={() => handleQuantityChange(product.reference, item.quantity + 1, product.quantity)}
+                    disabled={typeof product.quantity === 'number' && item.quantity >= product.quantity}
+                    title={typeof product.quantity === 'number' && item.quantity >= product.quantity ? `Only ${product.quantity} available` : 'Increase quantity'}
+                    className="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     +
                   </button>
                 </div>
+                {typeof product.quantity === 'number' && item.quantity >= product.quantity && (
+                  <span className="text-[11px] text-amber-700 font-semibold whitespace-nowrap">
+                    Max available: {product.quantity}
+                  </span>
+                )}
 
                 {/* Subtotal */}
                 <div className="text-right sm:min-w-[100px]">
@@ -155,6 +173,12 @@ export default function CartPage() {
             );
           })}
         </div>
+
+        {stockMessage && (
+          <p className="lg:col-span-8 -mt-6 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">
+            {stockMessage}
+          </p>
+        )}
 
         {/* Order Summary & Checkout Card */}
         <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-6">

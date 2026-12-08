@@ -113,6 +113,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const existingIdx = cartItems.findIndex((i) => (i.product?.reference || String(i.product?.id)) === ref);
 
       let updated: CartItem[];
+      const existingQuantity = existingIdx > -1 ? cartItems[existingIdx].quantity : 0;
+      const requestedQuantity = existingQuantity + quantity;
+      const availableQuantity = Number(product.quantity);
+      if (Number.isFinite(availableQuantity) && requestedQuantity > availableQuantity) {
+        return false;
+      }
       if (existingIdx > -1) {
         updated = cartItems.map((item, idx) => {
           if (idx === existingIdx) {
@@ -124,16 +130,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         updated = [...cartItems, { product, quantity, subtotal: quantity * price }];
       }
-      syncLocal(updated);
-
-      // Send to API in background (backend sync)
       if (product.reference) {
-        try {
-          await api.addToCart(product.reference, quantity);
-        } catch (apiErr) {
-          console.warn('Backend cart add notice:', apiErr);
-        }
+        const response = await api.addToCart(product.reference, quantity);
+        if (!response.success) return false;
       }
+
+      syncLocal(updated);
 
       return true;
     } catch (err) {
@@ -162,6 +164,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (quantity <= 0) {
         return removeFromCart(productReference);
       }
+      const currentItem = cartItems.find((item) => (item.product?.reference || String(item.product?.id)) === productReference);
+      const availableQuantity = Number(currentItem?.product?.quantity);
+      if (currentItem && Number.isFinite(availableQuantity) && quantity > availableQuantity) return false;
       const updated = cartItems.map((item) => {
         if ((item.product?.reference || String(item.product?.id)) === productReference) {
           const price = parsePrice(item.product?.price);
@@ -169,12 +174,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return item;
       });
+      const quantities = Object.fromEntries(updated.map((item) => [item.product.reference, item.quantity]));
+      const response = await api.updateCart(quantities);
+      if (!response.success) return false;
       syncLocal(updated);
-      try {
-        await api.updateCart({ [productReference]: quantity });
-      } catch (apiErr) {
-        console.warn('Backend cart update notice:', apiErr);
-      }
       return true;
     } catch {
       return false;
