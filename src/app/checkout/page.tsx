@@ -593,7 +593,6 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* 9PSB is feature-gated server-side and will be enabled when its production contract is confirmed. */}
                 <div
                   onClick={() => setPaymentMethod('opay')}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
@@ -608,8 +607,7 @@ export default function CheckoutPage() {
                       <img src="/9psb-logo.png" alt="9PSB Payment Service Bank" className="h-10 w-auto max-w-[150px] object-contain" />
                       <span className="font-bold text-slate-900 text-sm">Secure Checkout</span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">Pay securely through 9PSB using its supported digital payment channels. You’ll be redirected to 9PSB to complete payment.</p>
-                    <span className="inline-flex mt-2 px-2 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">Available when enabled</span>
+                    <p className="text-xs text-slate-500 mt-1">Pay securely through 9PSB using its supported digital payment channels. You’ll be redirected to 9PSB’s secure checkout to complete payment.</p>
                   </div>
                 </div>
 
