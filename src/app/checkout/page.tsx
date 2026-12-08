@@ -30,6 +30,8 @@ export default function CheckoutPage() {
 
   const [checkoutStep, setCheckoutStep] = useState<'shipping' | 'payment'>('shipping');
   const [paymentMethod, setPaymentMethod] = useState<'opay' | 'on_delivery'>('opay');
+  const [paymentGateway, setPaymentGateway] = useState<'opay' | '9psb'>('opay');
+  const [deliveryPaymentGateway, setDeliveryPaymentGateway] = useState<'opay' | '9psb' | null>(null);
 
   const [states, setStates] = useState<string[]>([]);
   const [statesAndLgas, setStatesAndLgas] = useState<Record<string, string[]>>({});
@@ -170,6 +172,7 @@ export default function CheckoutPage() {
         additionalInfo: formData.notes || '',
         items: itemsPayload,
         payment_method: paymentMethod === 'opay' ? 'online' : 'on_delivery',
+        payment_gateway: paymentMethod === 'opay' ? paymentGateway : deliveryPaymentGateway,
       });
 
       if (res.success && res.data) {
@@ -547,7 +550,7 @@ export default function CheckoutPage() {
 
                 {/* OPay Payment Option */}
                 <div
-                  onClick={() => setPaymentMethod('opay')}
+                  onClick={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     paymentMethod === 'opay'
                       ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
@@ -589,6 +592,22 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* 9PSB is feature-gated server-side and will be enabled when its production contract is confirmed. */}
+                <div
+                  onClick={() => setPaymentMethod('opay')}
+                  className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
+                    paymentMethod === 'opay' && paymentGateway === '9psb'
+                      ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
+                      : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <input type="radio" checked={paymentMethod === 'opay' && paymentGateway === '9psb'} onChange={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }} />
+                  <div>
+                    <span className="font-bold text-slate-900 text-sm">9PSB</span>
+                    <p className="text-xs text-slate-500 mt-1">Alternative secure payment provider (available when enabled).</p>
+                  </div>
+                </div>
+
                 {/* Pay on Delivery Option */}
                 <div
                   onClick={() => setPaymentMethod('on_delivery')}
@@ -604,6 +623,15 @@ export default function CheckoutPage() {
                   <div>
                     <span className="font-bold text-slate-900 text-sm">Pay on delivery</span>
                     <p className="text-xs text-slate-500 mt-1">Pay the delivery person by cash, transfer, or POS when your order arrives.</p>
+                    {paymentMethod === 'on_delivery' && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {(['cash', 'opay', '9psb'] as const).map((channel) => (
+                          <button key={channel} type="button" onClick={() => setDeliveryPaymentGateway(channel === 'cash' ? null : channel)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${((channel === 'cash' && !deliveryPaymentGateway) || deliveryPaymentGateway === channel) ? 'bg-[#06392f] text-white border-[#06392f]' : 'bg-white text-slate-600 border-slate-200'}`}>
+                            {channel === 'cash' ? 'Cash' : channel.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -639,7 +667,7 @@ export default function CheckoutPage() {
                       <> <Truck className="w-4 h-4" /> Place order — pay on delivery </>
                     ) : (
                       <>
-                        <Lock className="w-4 h-4" /> Pay ₦{cartTotal.toLocaleString('en-NG')} with OPay
+                        <Lock className="w-4 h-4" /> Pay ₦{cartTotal.toLocaleString('en-NG')} with {paymentGateway.toUpperCase()}
                       </>
                     )}
                   </button>

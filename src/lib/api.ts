@@ -216,6 +216,7 @@ class ApiClient {
     landmark?: string;
     delivery_method?: string;
     payment_method: 'online' | 'on_delivery';
+    payment_gateway?: 'opay' | '9psb' | null;
     notes?: string;
     additionalInfo?: string;
     items?: Array<{ reference?: string; product?: string; quantity: number }>;
@@ -229,6 +230,9 @@ class ApiClient {
     delivery_status?: string;
     amount_due?: number;
     payment_url?: string;
+    payment_gateway?: 'opay' | '9psb' | null;
+    attempt_reference?: string | null;
+    provider?: string;
   }>> {
     return this.request('/orders', {
       method: 'POST',
@@ -246,11 +250,21 @@ class ApiClient {
     amount: number;
     payment_url: string;
     gateway_order_no?: string;
+    attempt_reference?: string;
+    provider?: string;
   }>> {
     return this.request(`/payment/initiate/${reference}`, {
       method: 'POST',
       body: undefined,
     });
+  }
+
+  async retryPayment(reference: string, payment_gateway: 'opay' | '9psb'): Promise<ApiResponse<{
+    payment_url?: string;
+    attempt_reference?: string;
+    provider?: string;
+  }>> {
+    return this.request(`/payment/retry/${reference}`, { method: 'POST', body: JSON.stringify({ payment_gateway }) });
   }
 
   async getPaymentStatus(reference: string): Promise<ApiResponse<{
@@ -259,6 +273,8 @@ class ApiClient {
     total_price: number;
     payment_status: string;
     order_status: string;
+    payment_gateway?: string | null;
+    attempt_reference?: string | null;
   }>> {
     return this.request(`/payment/status/${reference}`);
   }
@@ -357,8 +373,10 @@ class ApiClient {
       order_status: string;
       delivery_status: string;
       payment_method: string;
+      payment_gateway?: 'opay' | '9psb' | null;
       payment_status: string;
       amount_due: number | string;
+      delivery_payment_gateway?: 'opay' | '9psb' | null;
       shipping?: OrderShippingInfo;
       items?: OrderProductItem[];
     };
@@ -380,13 +398,33 @@ class ApiClient {
   async completeDelivery(token: string, data: {
     otp: string;
     amount_collected?: number;
-    payment_method?: 'Cash' | 'Transfer' | 'POS';
+    payment_method?: 'Cash' | 'Transfer' | 'POS' | 'Gateway';
+    payment_gateway?: 'opay' | '9psb' | null;
+    payment_attempt_reference?: string;
     payment_reference?: string;
   }): Promise<ApiResponse<unknown>> {
     return this.request(`/delivery/${encodeURIComponent(token)}/complete`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  async createDeliveryPaymentAttempt(token: string, payment_gateway: 'opay' | '9psb'): Promise<ApiResponse<{
+    payment_url?: string;
+    attempt_reference?: string;
+    provider?: string;
+  }>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}/payment-attempt`, {
+      method: 'POST', body: JSON.stringify({ payment_gateway }),
+    });
+  }
+
+  async getDeliveryPaymentStatus(token: string): Promise<ApiResponse<{
+    status: string;
+    payment_status?: string;
+    amount_collected?: number | string;
+  }>> {
+    return this.request(`/delivery/${encodeURIComponent(token)}/payment-status`);
   }
 
   async updateAdminOrderStatus(

@@ -144,12 +144,14 @@ export interface Order {
   order_status: string;
   payment_status: string;
   payment_method?: string;
+  payment_gateway?: 'opay' | '9psb' | null;
   delivery_status?: string;
   estimated_delivery_date?: string;
   delivered_at?: string;
   amount_due?: number | string;
   amount_collected?: number | string;
   delivery_payment_method?: string;
+  delivery_payment_gateway?: 'opay' | '9psb' | null;
   delivery_payment_reference?: string;
   delivery_failure_reason?: string;
   delivery_assignments?: DeliveryAssignment[];

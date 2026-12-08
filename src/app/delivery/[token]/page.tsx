@@ -13,6 +13,7 @@ interface DeliveryOrder {
   order_status: string;
   delivery_status: string;
   payment_method: string;
+  payment_gateway?: 'opay' | '9psb' | null;
   payment_status: string;
   amount_due: number | string;
   shipping?: OrderShippingInfo;
@@ -40,6 +41,9 @@ export default function DeliveryPage() {
   const [otp, setOtp] = useState('');
   const [amountCollected, setAmountCollected] = useState('');
   const [collectionMethod, setCollectionMethod] = useState<'Cash' | 'Transfer' | 'POS'>('Cash');
+  const [collectionGateway, setCollectionGateway] = useState<'opay' | '9psb' | null>(null);
+  const [paymentAttemptReference, setPaymentAttemptReference] = useState('');
+  const [collectionStatus, setCollectionStatus] = useState('');
   const [paymentReference, setPaymentReference] = useState('');
   const [failureReason, setFailureReason] = useState(FAILURE_REASONS[0]);
 
@@ -104,7 +108,9 @@ export default function DeliveryPage() {
     const res = await api.completeDelivery(token, {
       otp,
       amount_collected: isPod ? Number(amountCollected) : undefined,
-      payment_method: isPod ? collectionMethod : undefined,
+      payment_method: isPod ? (collectionGateway ? 'Gateway' : collectionMethod) : undefined,
+      payment_gateway: collectionGateway,
+      payment_attempt_reference: paymentAttemptReference || undefined,
       payment_reference: isPod ? paymentReference || undefined : undefined,
     });
     if (res.success) {
@@ -112,6 +118,26 @@ export default function DeliveryPage() {
       await loadDelivery();
     } else setError(res.message || 'Unable to complete delivery.');
     setWorking(false);
+  };
+
+  const startGatewayCollection = async (provider: 'opay' | '9psb') => {
+    if (!token) return;
+    setWorking(true); setError('');
+    const res = await api.createDeliveryPaymentAttempt(token, provider);
+    if (res.success && res.data) {
+      setCollectionGateway(provider);
+      setPaymentAttemptReference(res.data.attempt_reference || '');
+      setCollectionStatus('Payment started. Ask the customer to complete the secure payment, then check status.');
+      if (res.data.payment_url) window.open(res.data.payment_url, '_blank', 'noopener,noreferrer');
+    } else setError(res.message || 'Unable to start gateway collection.');
+    setWorking(false);
+  };
+
+  const checkGatewayPayment = async () => {
+    if (!token) return;
+    const res = await api.getDeliveryPaymentStatus(token);
+    if (res.success && res.data) setCollectionStatus(res.data.status === 'PAID' ? 'Payment verified. You may now request the OTP and complete delivery.' : `Payment status: ${res.data.status}`);
+    else setError(res.message || 'Unable to check payment status.');
   };
 
   if (loading) return <div className="max-w-xl mx-auto px-4 py-24 text-center text-sm text-slate-500">Loading delivery...</div>;
@@ -151,7 +177,7 @@ export default function DeliveryPage() {
             <h2 className="font-black text-slate-900">Confirm successful delivery</h2>
             <p className="text-xs text-slate-500">Ask the customer for the delivery OTP before completing this order.</p>
             <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="6-digit customer OTP" className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm" required />
-            {isPod && <><input value={amountCollected} onChange={(e) => setAmountCollected(e.target.value)} type="number" min={due} step="0.01" placeholder="Amount collected" className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm" required /><select value={collectionMethod} onChange={(e) => setCollectionMethod(e.target.value as typeof collectionMethod)} className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm"><option>Cash</option><option>Transfer</option><option>POS</option></select><input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder="Payment reference (optional)" className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm" /></>}
+            {isPod && <><div className="flex gap-2"><button type="button" onClick={() => { setCollectionGateway(null); setCollectionMethod('Cash'); }} className={`flex-1 border rounded-xl py-2 text-xs font-bold ${!collectionGateway ? 'bg-[#06392f] text-white' : ''}`}>Cash</button><button type="button" onClick={() => startGatewayCollection('opay')} className={`flex-1 border rounded-xl py-2 text-xs font-bold ${collectionGateway === 'opay' ? 'bg-[#06392f] text-white' : ''}`}>OPay</button><button type="button" onClick={() => startGatewayCollection('9psb')} className={`flex-1 border rounded-xl py-2 text-xs font-bold ${collectionGateway === '9psb' ? 'bg-[#06392f] text-white' : ''}`}>9PSB</button></div>{collectionGateway ? <button type="button" onClick={checkGatewayPayment} className="w-full bg-slate-100 rounded-xl py-2 text-xs font-bold">Check payment status</button> : <><input value={amountCollected} onChange={(e) => setAmountCollected(e.target.value)} type="number" min={due} step="0.01" placeholder="Amount collected" className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm" required /><input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder="Payment reference (optional)" className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm" /></>}{collectionStatus && <p className="text-xs text-emerald-700">{collectionStatus}</p>}</>}
             <button type="submit" disabled={working} className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl disabled:opacity-50">Confirm delivered</button>
           </form>
           <div className="border-t border-slate-100 pt-4 space-y-2"><p className="text-xs font-bold text-slate-600">Could not complete delivery?</p><select value={failureReason} onChange={(e) => setFailureReason(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm">{FAILURE_REASONS.map((reason) => <option key={reason}>{reason}</option>)}</select><button onClick={failDelivery} disabled={working} className="w-full bg-rose-50 text-rose-700 border border-rose-200 font-bold py-3 rounded-xl">Record failed delivery</button></div>
