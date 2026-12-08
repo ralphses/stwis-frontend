@@ -550,9 +550,9 @@ export default function CheckoutPage() {
 
                 {/* OPay Payment Option */}
                 <div
-                  onClick={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }}
+                  onClick={() => { setPaymentMethod('opay'); setPaymentGateway('opay'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                    paymentMethod === 'opay'
+                    paymentMethod === 'opay' && paymentGateway === 'opay'
                       ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
@@ -560,12 +560,12 @@ export default function CheckoutPage() {
                   <div className="flex items-start sm:items-center gap-3.5">
                     <div
                       className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
-                        paymentMethod === 'opay'
+                        paymentMethod === 'opay' && paymentGateway === 'opay'
                           ? 'border-[#06392f] bg-[#06392f]'
                           : 'border-slate-300 bg-white'
                       }`}
                     >
-                      {paymentMethod === 'opay' && <div className="w-2 h-2 rounded-full bg-white" />}
+                      {paymentMethod === 'opay' && paymentGateway === 'opay' && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
@@ -594,14 +594,16 @@ export default function CheckoutPage() {
                 </div>
 
                 <div
-                  onClick={() => setPaymentMethod('opay')}
+                  onClick={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
                     paymentMethod === 'opay' && paymentGateway === '9psb'
                       ? 'border-[#06392f] bg-emerald-50/30 ring-2 ring-[#06392f]/10'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
-                  <input type="radio" checked={paymentMethod === 'opay' && paymentGateway === '9psb'} onChange={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }} />
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === 'opay' && paymentGateway === '9psb' ? 'border-[#06392f] bg-[#06392f]' : 'border-slate-300 bg-white'}`}>
+                    {paymentMethod === 'opay' && paymentGateway === '9psb' && <div className="w-2 h-2 rounded-full bg-white" />}
+                  </div>
                   <div>
                     <div className="flex items-center gap-3">
                       <img src="/9psb-logo.png" alt="9PSB Payment Service Bank" className="h-10 w-auto max-w-[150px] object-contain" />
