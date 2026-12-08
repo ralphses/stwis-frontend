@@ -1,6 +1,6 @@
 import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, User, PartnerRequest, Transaction, ReviewItem, DeliveryAssignment, DeliveryEvent, OrderProductItem, OrderShippingInfo } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://stwis.rccggoalsparish.com/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.stwis.com/api';
 
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
