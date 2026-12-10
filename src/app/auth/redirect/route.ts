@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 
 function copySessionCookies(response: Response, target: NextResponse, hostname: string) {
   const headers = response.headers as Headers & { getSetCookie?: () => string[] };
-  const cookies = headers.getSetCookie?.() || parseSetCookieHeader(headers.get('set-cookie'));
+  const reportedCookies = headers.getSetCookie?.() || [];
+  const cookies = reportedCookies.length > 0
+    ? reportedCookies
+    : parseSetCookieHeader(headers.get('set-cookie'));
   for (const cookie of cookies) {
     const normalized = normalizeCookie(cookie, hostname);
     target.headers.append('set-cookie', normalized);
