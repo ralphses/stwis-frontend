@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '@/types';
 import { api } from '@/lib/api';
-import { clearClientCaches, clearClientCacheDatabase, getConfiguredBackendUrl } from '@/lib/security';
+import { clearClientCaches, clearClientCacheDatabase } from '@/lib/security';
 
 interface AuthContextType {
   user: User | null;
@@ -91,14 +91,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = () => {
-    const backendUrl = getConfiguredBackendUrl();
-    // Redirect to Laravel Socialite Google OAuth endpoint configured in backend
-    window.location.assign(`${backendUrl}/auth/redirect`);
+    window.location.assign('/auth/redirect?provider=google');
   };
 
   const loginWithFacebook = () => {
-    const backendUrl = getConfiguredBackendUrl();
-    window.location.assign(`${backendUrl}/auth/facebook/redirect`);
+    window.location.assign('/auth/redirect?provider=facebook');
   };
 
   const logout = async () => {

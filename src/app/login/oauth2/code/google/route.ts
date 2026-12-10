@@ -1,5 +1,16 @@
 import { NextResponse } from 'next/server';
 
+function copySessionCookies(response: Response, target: NextResponse, hostname: string) {
+  const headers = response.headers as Headers & { getSetCookie?: () => string[] };
+  const cookies = headers.getSetCookie?.() || [];
+  for (const cookie of cookies) {
+    const normalized = hostname.endsWith('stwis.com')
+      ? cookie.replace(/;\s*Domain=[^;]*/i, '; Domain=.stwis.com')
+      : cookie;
+    target.headers.append('set-cookie', normalized);
+  }
+}
+
 export async function GET(request: Request) {
   const incomingUrl = new URL(request.url);
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
@@ -23,7 +34,6 @@ export async function GET(request: Request) {
   }
 
   const redirectResponse = NextResponse.redirect(new URL(location, incomingUrl.origin));
-  const setCookie = response.headers.get('set-cookie');
-  if (setCookie) redirectResponse.headers.append('set-cookie', setCookie);
+  copySessionCookies(response, redirectResponse, incomingUrl.hostname);
   return redirectResponse;
 }
