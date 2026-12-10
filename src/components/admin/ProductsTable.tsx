@@ -4,6 +4,7 @@ import React from 'react';
 import { Edit2, Trash2, Star, Eye, EyeOff, Package } from 'lucide-react';
 import { Product } from '@/types';
 import { getCategoryName } from '@/lib/products';
+import { ProductShareButton } from '@/components/admin/ProductShareButton';
 
 interface ProductsTableProps {
   products: Product[];
@@ -129,6 +130,7 @@ export const ProductsTable: React.FC<ProductsTableProps> = ({
                 {/* Actions */}
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition">
+                    <ProductShareButton product={product} compact />
                     <button
                       onClick={() => onEdit(product)}
                       title="Edit product"

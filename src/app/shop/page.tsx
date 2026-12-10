@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Category, Product } from '@/types';
 import { getCategoryName, resolveCategoryName } from '@/lib/products';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Filter, SlidersHorizontal, Search, RotateCcw, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
+import { useDeviceModal } from '@/context/DeviceModalContext';
 
 function ShopContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { openDeviceModal } = useDeviceModal();
+  const openedProductRef = useRef<string | null>(null);
+  const sharedProductReference = searchParams.get('product');
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<(Category & { products_count: number })[]>([]);
@@ -175,6 +179,29 @@ function ShopContent() {
   useEffect(() => {
     fetchCatalog(1);
   }, [selectedCategory, selectedBrand, sort]);
+
+  useEffect(() => {
+    if (!sharedProductReference || openedProductRef.current === sharedProductReference) return;
+
+    let cancelled = false;
+    openedProductRef.current = sharedProductReference;
+
+    const openSharedProduct = async () => {
+      try {
+        const res = await api.getProduct(sharedProductReference);
+        if (!cancelled && res.success && res.data?.product) {
+          openDeviceModal(res.data.product);
+        }
+      } catch (error) {
+        console.error('Failed to open shared product:', error);
+      }
+    };
+
+    openSharedProduct();
+    return () => {
+      cancelled = true;
+    };
+  }, [sharedProductReference, openDeviceModal]);
 
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();

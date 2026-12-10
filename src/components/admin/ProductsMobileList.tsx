@@ -4,6 +4,7 @@ import React from 'react';
 import { Edit2, Trash2, Star, Package, Eye, EyeOff } from 'lucide-react';
 import { Product } from '@/types';
 import { getCategoryName } from '@/lib/products';
+import { ProductShareButton } from '@/components/admin/ProductShareButton';
 
 interface ProductsMobileListProps {
   products: Product[];
@@ -98,6 +99,7 @@ export const ProductsMobileList: React.FC<ProductsMobileListProps> = ({
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2">
+                <ProductShareButton product={product} />
                 <button
                   onClick={() => onEdit(product)}
                   className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-[#06392f] bg-emerald-50 border border-emerald-200/60 hover:bg-emerald-100 transition cursor-pointer"
