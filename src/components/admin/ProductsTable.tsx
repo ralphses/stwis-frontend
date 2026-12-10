@@ -129,7 +129,7 @@ export const ProductsTable: React.FC<ProductsTableProps> = ({
 
                 {/* Actions */}
                 <td className="py-3 px-4">
-                  <div className="flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition">
+                  <div className="flex items-center gap-2 justify-end">
                     <ProductShareButton product={product} compact />
                     <button
                       onClick={() => onEdit(product)}
