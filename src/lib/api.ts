@@ -341,6 +341,21 @@ class ApiClient {
     return this.request('/auth/user');
   }
 
+  async getSocialProviders(): Promise<ApiResponse<{ providers: { google: boolean; facebook: boolean } }>> {
+    return this.request('/auth/social-providers');
+  }
+
+  async getAdminSocialProviders(): Promise<ApiResponse<{ providers: { google: { enabled: boolean; configured: boolean }; facebook: { enabled: boolean; configured: boolean } } }>> {
+    return this.request('/admin/social-providers');
+  }
+
+  async updateSocialProviders(providers: { google: boolean; facebook: boolean }): Promise<ApiResponse<{ providers: { google: boolean; facebook: boolean } }>> {
+    return this.request('/admin/social-providers', {
+      method: 'PUT',
+      body: JSON.stringify(providers),
+    });
+  }
+
   async forgotPassword(email: string): Promise<ApiResponse<unknown>> {
     return this.request('/auth/forgot-password', {
       method: 'POST',

@@ -11,6 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthModalOpen: boolean;
   authModalMode: 'signin' | 'signup';
+  socialProviders: { google: boolean; facebook: boolean };
   openAuthModal: (mode?: 'signin' | 'signup') => void;
   closeAuthModal: () => void;
   setAuthModalMode: (mode: 'signin' | 'signup') => void;
@@ -29,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+  const [socialProviders, setSocialProviders] = useState({ google: false, facebook: false });
 
   useEffect(() => {
     const verifyUser = async () => {
@@ -43,6 +45,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     verifyUser();
+  }, []);
+
+  useEffect(() => {
+    api.getSocialProviders().then((res) => {
+      if (res.success && res.data?.providers) setSocialProviders(res.data.providers);
+    }).catch(() => undefined);
   }, []);
 
   const openAuthModal = (mode: 'signin' | 'signup' = 'signin') => {
@@ -113,6 +121,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthModalOpen,
         authModalMode,
+        socialProviders,
         openAuthModal,
         closeAuthModal,
         setAuthModalMode,

@@ -23,20 +23,46 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
     whatsapp: true,
   });
   const [saving, setSaving] = useState(false);
+  const [socialProviders, setSocialProviders] = useState({
+    google: { enabled: false, configured: false },
+    facebook: { enabled: false, configured: false },
+  });
 
   useEffect(() => {
     api.getWhatsappConfig().then((res) => {
       if (res.success && res.data?.phone) setWhatsappNumber(res.data.phone);
       if (res.success && res.data?.channels) setPaymentChannels(res.data.channels);
     }).catch(() => undefined);
+    api.getAdminSocialProviders().then((res) => {
+      if (res.success && res.data?.providers) setSocialProviders(res.data.providers);
+    }).catch(() => undefined);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber, payment_channels: paymentChannels }).then((res) => {
-      showToast(res.success ? 'Storefront configuration saved successfully' : (res.message || 'Unable to save storefront settings'));
-    }).catch(() => showToast('Unable to save storefront settings')).finally(() => setSaving(false));
+    try {
+      const [storefrontResponse, socialResponse] = await Promise.all([
+        api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber, payment_channels: paymentChannels }),
+        api.updateSocialProviders({
+          google: socialProviders.google.enabled,
+          facebook: socialProviders.facebook.enabled,
+        }),
+      ]);
+      if (!storefrontResponse.success) {
+        showToast(storefrontResponse.message || 'Unable to save storefront settings');
+      } else if (!socialResponse.success) {
+        showToast(socialResponse.message || 'Unable to save social login settings');
+      } else {
+        showToast('Storefront and social login settings saved successfully');
+      }
+      const refreshed = await api.getAdminSocialProviders();
+      if (refreshed.success && refreshed.data?.providers) setSocialProviders(refreshed.data.providers);
+    } catch {
+      showToast('Unable to save storefront settings');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -123,6 +149,39 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
                 <span className="text-xs font-semibold text-slate-800">{label}</span>
               </label>
             ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+          <div className="mb-4">
+            <h4 className="text-sm font-bold text-slate-900">Social login providers</h4>
+            <p className="text-xs text-slate-500 mt-1">Choose which configured social sign-in options customers can use.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(['google', 'facebook'] as const).map((provider) => {
+              const setting = socialProviders[provider];
+              const label = provider === 'google' ? 'Google' : 'Facebook';
+              return (
+                <label key={provider} className={`rounded-xl bg-white border border-slate-200 px-3 py-3 ${setting.configured ? 'cursor-pointer' : 'opacity-60'}`}>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={setting.enabled}
+                      disabled={!setting.configured}
+                      onChange={(e) => setSocialProviders((current) => ({
+                        ...current,
+                        [provider]: { ...current[provider], enabled: e.target.checked },
+                      }))}
+                      className="h-4 w-4 accent-[#06392f]"
+                    />
+                    <span className="text-xs font-semibold text-slate-800">{label}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-2 ml-7">
+                    {setting.configured ? 'OAuth credentials configured' : 'Configure OAuth credentials before enabling'}
+                  </p>
+                </label>
+              );
+            })}
           </div>
         </div>
 

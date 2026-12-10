@@ -23,7 +23,7 @@ import {
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, loginWithGoogle, loginWithFacebook, user, isAuthenticated } = useAuth();
+  const { login, loginWithGoogle, loginWithFacebook, socialProviders, user, isAuthenticated } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -223,7 +223,7 @@ function LoginContent() {
             </div>
 
             {/* Social Logins */}
-            <div className="pt-2">
+            {(socialProviders.google || socialProviders.facebook) && <div className="pt-2">
               <div className="relative my-3">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-slate-100" />
@@ -237,7 +237,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={loginWithGoogle}
-                  className="flex items-center justify-center gap-2 py-2 px-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+                  className={`${socialProviders.google ? '' : 'hidden'} flex items-center justify-center gap-2 py-2 px-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition`}
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
                     <path
@@ -262,7 +262,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={loginWithFacebook}
-                  className="flex items-center justify-center gap-2 py-2 px-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+                  className={`${socialProviders.facebook ? '' : 'hidden'} flex items-center justify-center gap-2 py-2 px-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition`}
                 >
                   <svg className="w-4 h-4 fill-[#1877F2]" viewBox="0 0 24 24">
                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -276,7 +276,7 @@ function LoginContent() {
                 and acknowledge our{' '}
                 <Link href="/privacy-policy" className="font-bold text-[#06392f] hover:underline">Privacy Policy</Link>.
               </p>
-            </div>
+            </div>}
 
             {/* Footer links */}
             <div className="pt-2 text-center text-xs text-slate-500">
