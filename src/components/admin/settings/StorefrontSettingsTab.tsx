@@ -16,18 +16,25 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
   const [deliveryFee, setDeliveryFee] = useState<number>(5000);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(1000000);
   const [pickupAddress, setPickupAddress] = useState('14 Admiralty Way, Lekki Phase 1, Lagos, Nigeria');
+  const [paymentChannels, setPaymentChannels] = useState({
+    opay: true,
+    nine_psb: false,
+    on_delivery: true,
+    whatsapp: true,
+  });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     api.getWhatsappConfig().then((res) => {
       if (res.success && res.data?.phone) setWhatsappNumber(res.data.phone);
+      if (res.success && res.data?.channels) setPaymentChannels(res.data.channels);
     }).catch(() => undefined);
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber }).then((res) => {
+    api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber, payment_channels: paymentChannels }).then((res) => {
       showToast(res.success ? 'Storefront configuration saved successfully' : (res.message || 'Unable to save storefront settings'));
     }).catch(() => showToast('Unable to save storefront settings')).finally(() => setSaving(false));
   };
@@ -92,6 +99,31 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
             onChange={(e) => setHeroTagline(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#06392f] focus:bg-white transition"
           />
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+          <div className="mb-4">
+            <h4 className="text-sm font-bold text-slate-900">Checkout payment channels</h4>
+            <p className="text-xs text-slate-500 mt-1">Turn channels on or off. Customers will only see enabled channels.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              ['opay', 'OPay Secure Checkout'],
+              ['nine_psb', '9PSB Secure Checkout'],
+              ['on_delivery', 'Pay on delivery'],
+              ['whatsapp', 'Checkout via WhatsApp'],
+            ].map(([key, label]) => (
+              <label key={key} className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3 py-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={paymentChannels[key as keyof typeof paymentChannels]}
+                  onChange={(e) => setPaymentChannels((current) => ({ ...current, [key]: e.target.checked }))}
+                  className="h-4 w-4 accent-[#06392f]"
+                />
+                <span className="text-xs font-semibold text-slate-800">{label}</span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

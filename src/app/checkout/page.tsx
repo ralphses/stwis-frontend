@@ -56,6 +56,12 @@ export default function CheckoutPage() {
   const [orderPlaced, setOrderPlaced] = useState<{ orderNo: string; paymentMethod: string } | null>(null);
   const [whatsappCheckout, setWhatsappCheckout] = useState<{ orderNo: string; url: string } | null>(null);
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
+  const [paymentChannels, setPaymentChannels] = useState({
+    opay: true,
+    nine_psb: false,
+    on_delivery: true,
+    whatsapp: false,
+  });
 
   useEffect(() => {
     const fetchStates = async () => {
@@ -70,7 +76,25 @@ export default function CheckoutPage() {
       }
     };
     fetchStates();
-    api.getWhatsappConfig().then((res) => setWhatsappEnabled(Boolean(res.success && res.data?.enabled))).catch(() => setWhatsappEnabled(false));
+    api.getWhatsappConfig().then((res) => {
+      if (!res.success || !res.data) return;
+
+      const channels = res.data.channels || {
+        opay: true,
+        nine_psb: false,
+        on_delivery: true,
+        whatsapp: Boolean(res.data.enabled),
+      };
+      setPaymentChannels(channels);
+      setWhatsappEnabled(Boolean(channels.whatsapp));
+
+      if (channels.whatsapp) setPaymentMethod('whatsapp');
+      else if (channels.opay) setPaymentMethod('opay');
+      else if (channels.nine_psb) {
+        setPaymentMethod('opay');
+        setPaymentGateway('9psb');
+      } else if (channels.on_delivery) setPaymentMethod('on_delivery');
+    }).catch(() => setWhatsappEnabled(false));
   }, []);
 
   const handleStateChange = (stateName: string) => {
@@ -599,7 +623,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* OPay Payment Option */}
-                <div
+                {paymentChannels.opay && <div
                   onClick={() => { setPaymentMethod('opay'); setPaymentGateway('opay'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     paymentMethod === 'opay' && paymentGateway === 'opay'
@@ -641,15 +665,14 @@ export default function CheckoutPage() {
                       OPay App
                     </span>
                   </div>
-                </div>
+                </div>}
 
                 {/* WhatsApp Checkout Option */}
-                <div
+                {paymentChannels.whatsapp && <div
                   onClick={() => whatsappEnabled && setPaymentMethod('whatsapp')}
-                  className={`p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${
-                    !whatsappEnabled ? 'opacity-50 cursor-not-allowed border-slate-200 bg-slate-50' : paymentMethod === 'whatsapp'
-                      ? 'border-[#25D366] bg-emerald-50/30 ring-2 ring-[#25D366]/10 cursor-pointer'
-                      : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
+                  className={`p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${paymentMethod === 'whatsapp'
+                    ? 'border-[#25D366] bg-emerald-50/30 ring-2 ring-[#25D366]/10 cursor-pointer'
+                    : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                   }`}
                 >
                   <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${paymentMethod === 'whatsapp' ? 'border-[#25D366] bg-[#25D366]' : 'border-slate-300 bg-white'}`}>
@@ -662,9 +685,9 @@ export default function CheckoutPage() {
                     </div>
                     <p className="text-xs text-slate-500 mt-1">Your order will be created and opened in WhatsApp for confirmation. You can edit the message before sending.</p>
                   </div>
-                </div>
+                </div>}
 
-                <div
+                {paymentChannels.nine_psb && <div
                   onClick={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
                     paymentMethod === 'opay' && paymentGateway === '9psb'
@@ -682,10 +705,10 @@ export default function CheckoutPage() {
                     </div>
                     <p className="text-xs text-slate-500 mt-1">Pay securely through 9PSB using its supported digital payment channels. You’ll be redirected to 9PSB’s secure checkout to complete payment.</p>
                   </div>
-                </div>
+                </div>}
 
                 {/* Pay on Delivery Option */}
-                <div
+                {paymentChannels.on_delivery && <div
                   onClick={() => setPaymentMethod('on_delivery')}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
                     paymentMethod === 'on_delivery'
@@ -709,7 +732,13 @@ export default function CheckoutPage() {
                       </div>
                     )}
                   </div>
-                </div>
+                </div>}
+
+                {!paymentChannels.opay && !paymentChannels.nine_psb && !paymentChannels.on_delivery && !paymentChannels.whatsapp && (
+                  <div className="p-5 rounded-2xl border border-amber-200 bg-amber-50 text-sm text-amber-800">
+                    No payment channel is currently available. Please contact support.
+                  </div>
+                )}
 
                 {/* Buyer Protection Guarantee */}
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 text-xs text-slate-600">

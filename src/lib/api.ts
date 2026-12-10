@@ -203,11 +203,28 @@ class ApiClient {
     return this.request(`/checkout/state-lgas?state=${encodeURIComponent(state)}`);
   }
 
-  async getWhatsappConfig(): Promise<ApiResponse<{ enabled: boolean; phone: string | null }>> {
+  async getWhatsappConfig(): Promise<ApiResponse<{
+    enabled: boolean;
+    phone: string | null;
+    channels: {
+      opay: boolean;
+      nine_psb: boolean;
+      on_delivery: boolean;
+      whatsapp: boolean;
+    };
+  }>> {
     return this.request('/checkout/whatsapp-config');
   }
 
-  async updateStorefrontSettings(data: { whatsapp_order_number: string }): Promise<ApiResponse<{ whatsapp_order_number: string }>> {
+  async updateStorefrontSettings(data: {
+    whatsapp_order_number?: string;
+    payment_channels: {
+      opay: boolean;
+      nine_psb: boolean;
+      on_delivery: boolean;
+      whatsapp: boolean;
+    };
+  }): Promise<ApiResponse<{ whatsapp_order_number: string | null; channels: typeof data.payment_channels }>> {
     return this.request('/admin/storefront-settings', {
       method: 'PUT',
       body: JSON.stringify(data),
