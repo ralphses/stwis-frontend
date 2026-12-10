@@ -2,13 +2,24 @@ import { NextResponse } from 'next/server';
 
 function copySessionCookies(response: Response, target: NextResponse, hostname: string) {
   const headers = response.headers as Headers & { getSetCookie?: () => string[] };
-  const cookies = headers.getSetCookie?.() || [];
+  const cookies = headers.getSetCookie?.() || parseSetCookieHeader(headers.get('set-cookie'));
   for (const cookie of cookies) {
-    const normalized = hostname.endsWith('stwis.com')
-      ? cookie.replace(/;\s*Domain=[^;]*/i, '; Domain=.stwis.com')
-      : cookie;
+    const normalized = normalizeCookie(cookie, hostname);
     target.headers.append('set-cookie', normalized);
   }
+}
+
+function parseSetCookieHeader(value: string | null): string[] {
+  if (!value) return [];
+  return value.split(/,(?=\s*[^;,=]+=[^;,]+)/g);
+}
+
+function normalizeCookie(cookie: string, hostname: string): string {
+  if (!hostname.endsWith('stwis.com')) return cookie;
+  if (/;\s*Domain=/i.test(cookie)) {
+    return cookie.replace(/;\s*Domain=[^;]*/i, '; Domain=.stwis.com');
+  }
+  return `${cookie}; Domain=.stwis.com`;
 }
 
 export async function GET(request: Request) {
