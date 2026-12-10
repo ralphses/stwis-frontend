@@ -105,7 +105,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addToCart = async (product: Product, quantity = 1): Promise<boolean> => {
     try {
-      if (!product) return false;
+      if (!product || !Number.isInteger(quantity) || quantity < 1) return false;
       const ref = product.reference || String(product.id);
       const price = parsePrice(product.price);
 
@@ -116,7 +116,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const existingQuantity = existingIdx > -1 ? cartItems[existingIdx].quantity : 0;
       const requestedQuantity = existingQuantity + quantity;
       const availableQuantity = Number(product.quantity);
-      if (Number.isFinite(availableQuantity) && requestedQuantity > availableQuantity) {
+      if (!Number.isFinite(availableQuantity) || availableQuantity <= 0 || requestedQuantity > availableQuantity) {
         return false;
       }
       if (existingIdx > -1) {
@@ -166,7 +166,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const currentItem = cartItems.find((item) => (item.product?.reference || String(item.product?.id)) === productReference);
       const availableQuantity = Number(currentItem?.product?.quantity);
-      if (currentItem && Number.isFinite(availableQuantity) && quantity > availableQuantity) return false;
+      if (currentItem && (!Number.isFinite(availableQuantity) || availableQuantity <= 0 || quantity > availableQuantity)) return false;
       const updated = cartItems.map((item) => {
         if ((item.product?.reference || String(item.product?.id)) === productReference) {
           const price = parsePrice(item.product?.price);

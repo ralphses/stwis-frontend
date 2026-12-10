@@ -22,6 +22,7 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
   const { openDeviceModal } = useDeviceModal();
   const { isFavorite, toggleFavorite } = useFavorites();
   const [addedItems, setAddedItems] = useState<Record<string, boolean>>({});
+  const [cartErrors, setCartErrors] = useState<Record<string, string>>({});
   const [internalProducts, setInternalProducts] = useState<Product[]>([]);
   const [internalLoading, setInternalLoading] = useState(false);
 
@@ -77,12 +78,21 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
     e.preventDefault();
     e.stopPropagation();
 
+    const stockQuantity = Number(product.quantity);
+    const hasStock = Number.isFinite(stockQuantity) && stockQuantity > 0;
+    setCartErrors((prev) => ({ ...prev, [product.reference]: '' }));
+    if (!hasStock) {
+      setCartErrors((prev) => ({ ...prev, [product.reference]: 'Out of stock.' }));
+      return;
+    }
     const success = await addToCart(product, 1);
     if (success) {
       setAddedItems((prev) => ({ ...prev, [product.reference]: true }));
       setTimeout(() => {
         setAddedItems((prev) => ({ ...prev, [product.reference]: false }));
       }, 1800);
+    } else {
+      setCartErrors((prev) => ({ ...prev, [product.reference]: 'Stock may have changed. Please try again.' }));
     }
   };
 
@@ -145,6 +155,8 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
                 ? product.specifications
                 : (product.category?.name || 'Verified Product');
               const imgUrl = product.main_image_url || '/images/prod_iphone_14_pro.jpg';
+              const stockQuantity = Number(product.quantity);
+              const hasStock = Number.isFinite(stockQuantity) && stockQuantity > 0;
 
               return (
                 <div
@@ -197,6 +209,9 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
                     <p className="text-xs text-slate-500 mt-0.5 truncate font-normal">
                       {specs}
                     </p>
+                    <p className={hasStock ? 'text-[11px] font-semibold mt-1 text-emerald-700' : 'text-[11px] font-semibold mt-1 text-rose-600'}>
+                      {hasStock ? stockQuantity + ' in stock' : 'Out of stock'}
+                    </p>
 
                     {/* Price and Cart Button */}
                     <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
@@ -206,10 +221,11 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
 
                       <button
                         onClick={(e) => handleAddToCart(product, e)}
-                        className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
+                        disabled={isAdded || !hasStock}
+                        className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-colors shadow-2xs ${
                           isAdded
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-[#06392f] hover:bg-[#072b24] text-white'
+                            : hasStock ? 'bg-[#06392f] hover:bg-[#072b24] text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                         }`}
                         aria-label="Add to cart"
                         title="Add to cart"
@@ -217,6 +233,9 @@ export const FeaturedDevices: React.FC<FeaturedDevicesProps> = ({ apiProducts, l
                         {isAdded ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4 stroke-[2]" />}
                       </button>
                     </div>
+                    {cartErrors[product.reference] && (
+                      <p className="mt-2 text-[11px] font-semibold text-rose-600">{cartErrors[product.reference]}</p>
+                    )}
                   </div>
                 </div>
               );

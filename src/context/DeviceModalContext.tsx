@@ -11,6 +11,7 @@ export interface DeviceDetailItem {
   grade?: string;
   specs?: string;
   price: number;
+  quantity?: number;
   image?: string;
   images?: string[];
   description?: string;
@@ -51,6 +52,7 @@ export const DeviceModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
       grade: getConditionLabel(device),
       specs: getSpecificationEntries(device.specifications).map((entry) => `${entry.label}: ${entry.value}`).join(' • '),
       price: priceNum || 0,
+      quantity: Number((device as Product).quantity),
       image: mainImg,
       images: allImages,
       description: (device as Product).description || 'Carefully selected product, tested and ready for you in Nigeria. Includes diagnostic certification and verified authentic hardware components.',

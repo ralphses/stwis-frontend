@@ -19,18 +19,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { openDeviceModal } = useDeviceModal();
   const { isFavorite, toggleFavorite } = useFavorites();
   const [added, setAdded] = useState(false);
+  const [cartError, setCartError] = useState('');
 
   const priceVal = typeof product.price === 'string' ? parseFloat(product.price) : product.price;
   const origPrice = Number(product.original_price || (product as any).minimum_bidding || 0);
+  const stockQuantity = Number(product.quantity);
+  const hasStock = Number.isFinite(stockQuantity) && stockQuantity > 0;
 
   const handleAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
+    setCartError('');
+    if (!hasStock) {
+      setCartError('This product is out of stock.');
+      return;
+    }
     const success = await addToCart(product, 1);
     if (success) {
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);
+    } else {
+      setCartError('This item could not be added. Its stock may have changed.');
     }
   };
 
@@ -94,6 +104,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <h3 className="text-sm font-semibold text-slate-900 group-hover:text-[#06392f] transition line-clamp-2 leading-snug">
             {product.title}
           </h3>
+          <p className={hasStock ? 'mt-2 text-xs font-semibold text-emerald-700' : 'mt-2 text-xs font-semibold text-rose-600'}>
+            {hasStock ? stockQuantity + ' in stock' : 'Out of stock'}
+          </p>
         </div>
 
         {/* Price & Action */}
@@ -114,17 +127,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           <button
             onClick={handleAdd}
-            disabled={added}
+            disabled={added || !hasStock}
             className={`p-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center shadow-xs cursor-pointer ${
               added
                 ? 'bg-emerald-600 text-white'
-                : 'bg-[#06392f] hover:bg-[#03231d] text-white'
+                : hasStock ? 'bg-[#06392f] hover:bg-[#03231d] text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
             }`}
-            title="Add to Cart"
+            title={hasStock ? 'Add to Cart' : 'Out of stock'}
           >
             {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
           </button>
         </div>
+        {cartError && <p className="mt-2 text-[11px] font-semibold text-rose-600">{cartError}</p>}
       </div>
     </div>
   );

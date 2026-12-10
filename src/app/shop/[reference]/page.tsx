@@ -47,6 +47,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [cartError, setCartError] = useState('');
   const [activeTab, setActiveTab] = useState<'specs' | 'reviews'>('specs');
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [customReviews, setCustomReviews] = useState<ReviewItem[]>([]);
@@ -114,10 +115,22 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
 
   const handleAddToCart = async () => {
     if (!product) return;
+    const stock = Number(product.quantity);
+    setCartError('');
+    if (!Number.isFinite(stock) || stock <= 0) {
+      setCartError('This product is out of stock.');
+      return;
+    }
+    if (quantity > stock) {
+      setCartError(`Only ${stock} unit${stock === 1 ? '' : 's'} available for this product.`);
+      return;
+    }
     const success = await addToCart(product, quantity);
     if (success) {
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
+    } else {
+      setCartError('This item could not be added. Its stock may have changed.');
     }
   };
 
@@ -404,17 +417,20 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
 
           {/* Quantity & Cart */}
           <div className="space-y-3 pt-1">
+            <p className={`text-sm font-bold ${Number(product.quantity) > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+              {Number.isFinite(Number(product.quantity)) && Number(product.quantity) > 0 ? `${product.quantity} in stock` : 'Out of stock'}
+            </p>
             <div className="flex items-center gap-3">
               <div className="flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden shadow-xs">
                 <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-3.5 py-3 text-slate-600 hover:bg-slate-50 font-bold transition text-base">&#8722;</button>
                 <span className="px-4 py-3 text-sm font-bold text-slate-900 min-w-[2.5rem] text-center">{quantity}</span>
-                <button onClick={() => setQuantity(quantity + 1)} className="px-3.5 py-3 text-slate-600 hover:bg-slate-50 font-bold transition text-base">+</button>
+                <button onClick={() => setQuantity(Math.min(Number(product.quantity) || 1, quantity + 1))} disabled={!Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0 || quantity >= Number(product.quantity)} className="px-3.5 py-3 text-slate-600 hover:bg-slate-50 font-bold transition text-base disabled:opacity-40">+</button>
               </div>
               <button
                 onClick={handleAddToCart}
-                disabled={added}
+                disabled={added || !Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0}
                 className={`flex-1 py-3.5 px-5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm cursor-pointer ${
-                  added ? 'bg-emerald-600 text-white' : 'bg-[#06392f] hover:bg-[#03231d] text-white'
+                  added ? 'bg-emerald-600 text-white' : Number(product.quantity) > 0 ? 'bg-[#06392f] hover:bg-[#03231d] text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                 }`}
               >
                 {added ? <><Check className="w-4 h-4" /> Added!</> : <><ShoppingBag className="w-4 h-4" /> Add to Cart</>}
@@ -429,6 +445,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                 <Heart className={`w-5 h-5 ${favorited ? 'fill-rose-500' : ''}`} />
               </button>
             </div>
+            {cartError && <p className="text-xs font-semibold text-rose-600">{cartError}</p>}
 
             <a
               href={`https://wa.me/2348000000000?text=Hi%20Stwis!%20I'm%20interested%20in%20${encodeURIComponent(product.title)}%20(Ref:%20${product.reference})`}

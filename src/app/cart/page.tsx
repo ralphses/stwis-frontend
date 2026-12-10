@@ -29,6 +29,17 @@ export default function CartPage() {
   };
 
   const handleProceedCheckout = () => {
+    const stockIssue = cartItems.find((item) => {
+      const stock = Number(item.product?.quantity);
+      return !Number.isFinite(stock) || stock <= 0 || item.quantity > stock;
+    });
+    if (stockIssue) {
+      const stock = Number(stockIssue.product?.quantity);
+      setStockMessage(!Number.isFinite(stock) || stock <= 0
+        ? `${stockIssue.product.title} is out of stock. Remove it before checkout.`
+        : `Only ${stock} unit${stock === 1 ? '' : 's'} of ${stockIssue.product.title} are available. Adjust the quantity before checkout.`);
+      return;
+    }
     if (!isAuthenticated) {
       openAuthModal('signin');
       return;
@@ -124,6 +135,9 @@ export default function CartPage() {
                       {product.title}
                     </h3>
                   </Link>
+                  <p className={`text-xs font-semibold ${Number(product.quantity) > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {Number.isFinite(Number(product.quantity)) && Number(product.quantity) > 0 ? `${product.quantity} in stock` : 'Out of stock'}
+                  </p>
                   <p className="text-xs text-slate-400">
                     Unit Price: <span className="font-semibold text-slate-700">₦{price.toLocaleString('en-NG')}</span>
                   </p>
@@ -140,14 +154,16 @@ export default function CartPage() {
                   <span className="px-3 py-1 text-xs font-bold text-slate-900">{item.quantity}</span>
                   <button
                     onClick={() => handleQuantityChange(product.reference, item.quantity + 1, product.quantity)}
-                    disabled={typeof product.quantity === 'number' && item.quantity >= product.quantity}
+                    disabled={!Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0 || item.quantity >= Number(product.quantity)}
                     title={typeof product.quantity === 'number' && item.quantity >= product.quantity ? `Only ${product.quantity} available` : 'Increase quantity'}
                     className="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     +
                   </button>
                 </div>
-                {typeof product.quantity === 'number' && item.quantity >= product.quantity && (
+                {(!Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0) ? (
+                  <span className="text-[11px] text-rose-700 font-semibold whitespace-nowrap">Out of stock</span>
+                ) : item.quantity >= Number(product.quantity) && (
                   <span className="text-[11px] text-amber-700 font-semibold whitespace-nowrap">
                     Max available: {product.quantity}
                   </span>
@@ -240,7 +256,11 @@ export default function CartPage() {
             <button
               type="button"
               onClick={handleProceedCheckout}
-              className="w-full bg-[#06392f] hover:bg-[#03241e] text-white font-bold py-3.5 rounded-xl text-center text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              disabled={cartItems.some((item) => {
+                const stock = Number(item.product?.quantity);
+                return !Number.isFinite(stock) || stock <= 0 || item.quantity > stock;
+              })}
+              className="w-full bg-[#06392f] hover:bg-[#03241e] text-white font-bold py-3.5 rounded-xl text-center text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:bg-slate-300 disabled:cursor-not-allowed"
             >
               {!isAuthenticated ? (
                 <>

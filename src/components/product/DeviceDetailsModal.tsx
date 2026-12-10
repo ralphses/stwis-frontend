@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useDeviceModal } from '@/context/DeviceModalContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -87,11 +88,21 @@ export const DeviceDetailsModal: React.FC = () => {
   };
 
   const handleAddToCart = async () => {
+    const stockQuantity = Number(selectedDevice?.quantity);
+    if (!Number.isFinite(stockQuantity) || stockQuantity <= 0) {
+      setAuthNotice('This product is out of stock and cannot be added to your cart.');
+      return;
+    }
+    if (quantity > stockQuantity) {
+      setAuthNotice(`Only ${stockQuantity} unit${stockQuantity === 1 ? '' : 's'} available for this product.`);
+      return;
+    }
     const productData: Product = {
       id: typeof selectedDevice.id === 'number' ? selectedDevice.id : 1,
       reference: selectedDevice.reference,
       title: selectedDevice.title,
       price: selectedDevice.price,
+      quantity: selectedDevice.quantity,
       main_image_url: primaryImg,
       specifications: selectedDevice.specs,
     };
@@ -100,6 +111,8 @@ export const DeviceDetailsModal: React.FC = () => {
     if (success) {
       setIsAdded(true);
       setTimeout(() => setIsAdded(false), 2000);
+    } else {
+      setAuthNotice('This item could not be added. Its stock may have changed.');
     }
   };
 
@@ -351,13 +364,23 @@ export const DeviceDetailsModal: React.FC = () => {
 
               {/* Quantity Selector & Action Buttons */}
               <div className="pt-2 border-t border-slate-100 space-y-3">
+                {(() => {
+                  const stockQuantity = Number(selectedDevice.quantity);
+                  const hasStock = Number.isFinite(stockQuantity) && stockQuantity > 0;
+                  return (
+                    <p className={hasStock ? 'text-xs font-bold text-emerald-700' : 'text-xs font-bold text-rose-600'}>
+                      {hasStock ? `${stockQuantity} item${stockQuantity === 1 ? '' : 's'} in stock` : 'Out of stock'}
+                    </p>
+                  );
+                })()}
                 <div className="flex items-center gap-3">
                   {/* Quantity Counter */}
                   <div className="flex items-center border border-slate-200 rounded-xl bg-white px-2 py-1 shadow-2xs">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 font-bold cursor-pointer"
+                      disabled={quantity <= 1}
+                      className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       -
                     </button>
@@ -366,8 +389,9 @@ export const DeviceDetailsModal: React.FC = () => {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => q + 1)}
-                      className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 font-bold cursor-pointer"
+                      onClick={() => setQuantity((q) => Math.min(Number(selectedDevice.quantity) || 1, q + 1))}
+                      disabled={!Number.isFinite(Number(selectedDevice.quantity)) || Number(selectedDevice.quantity) <= 0 || quantity >= Number(selectedDevice.quantity)}
+                      className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       +
                     </button>
@@ -376,10 +400,11 @@ export const DeviceDetailsModal: React.FC = () => {
                   {/* Add to Cart Button */}
                   <button
                     onClick={handleAddToCart}
-                    className={`flex-1 font-semibold py-3 px-5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer ${
+                    disabled={isAdded || !Number.isFinite(Number(selectedDevice.quantity)) || Number(selectedDevice.quantity) <= 0}
+                    className={`flex-1 font-semibold py-3 px-5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer disabled:cursor-not-allowed ${
                       isAdded
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#06392f] hover:bg-[#03231d] text-white shadow-[#06392f]/20'
+                        : Number(selectedDevice.quantity) > 0 ? 'bg-[#06392f] hover:bg-[#03231d] text-white shadow-[#06392f]/20' : 'bg-slate-200 text-slate-400'
                     }`}
                   >
                     {isAdded ? (
@@ -409,6 +434,16 @@ export const DeviceDetailsModal: React.FC = () => {
                     <Heart className={`w-5 h-5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
                   </button>
                 </div>
+
+                {isAdded && (
+                  <Link
+                    href="/cart"
+                    onClick={closeDeviceModal}
+                    className="w-full inline-flex items-center justify-center rounded-xl border border-[#06392f] bg-white px-5 py-3 text-xs sm:text-sm font-bold text-[#06392f] transition hover:bg-[#e8f5f1]"
+                  >
+                    View Cart
+                  </Link>
+                )}
 
                 {/* Trust Badges Bar */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">

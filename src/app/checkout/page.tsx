@@ -125,6 +125,18 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (cartItems.length === 0) return;
 
+    const stockIssue = cartItems.find((item) => {
+      const stock = Number(item.product?.quantity);
+      return !Number.isFinite(stock) || stock <= 0 || item.quantity > stock;
+    });
+    if (stockIssue) {
+      const stock = Number(stockIssue.product?.quantity);
+      setErrorMessage(!Number.isFinite(stock) || stock <= 0
+        ? `${stockIssue.product.title} is out of stock.`
+        : `Only ${stock} unit${stock === 1 ? '' : 's'} of ${stockIssue.product.title} are available.`);
+      return;
+    }
+
     if (!isAuthenticated) {
       openAuthModal('signin');
       return;
@@ -151,6 +163,18 @@ export default function CheckoutPage() {
   // Step 2: Place order and initiate payment via OPay
   const handleExecutePayment = async () => {
     if (cartItems.length === 0) return;
+
+    const stockIssue = cartItems.find((item) => {
+      const stock = Number(item.product?.quantity);
+      return !Number.isFinite(stock) || stock <= 0 || item.quantity > stock;
+    });
+    if (stockIssue) {
+      const stock = Number(stockIssue.product?.quantity);
+      setErrorMessage(!Number.isFinite(stock) || stock <= 0
+        ? `${stockIssue.product.title} is out of stock.`
+        : `Only ${stock} unit${stock === 1 ? '' : 's'} of ${stockIssue.product.title} are available.`);
+      return;
+    }
 
     if (!isAuthenticated) {
       openAuthModal('signin');
