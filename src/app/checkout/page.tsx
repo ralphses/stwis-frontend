@@ -235,7 +235,6 @@ export default function CheckoutPage() {
             'Hello STWIS, I would like to confirm my order.',
             '',
             `Order number: ${order.order_no}`,
-            `Order reference: ${order.order_reference}`,
             '',
             'Items:',
             lines,
@@ -249,7 +248,7 @@ export default function CheckoutPage() {
             `Address: ${delivery.address}${delivery.address2 ? `, ${delivery.address2}` : ''}`,
             `Landmark: ${delivery.landmark || 'N/A'}`,
             `LGA/State: ${delivery.lga}, ${delivery.state}`,
-            `Notes: ${delivery.notes || 'N/A'}`,
+            ...(delivery.notes ? [`Notes: ${delivery.notes}`] : []),
             '',
             'Please confirm payment instructions and order fulfillment.',
           ].join('\n');
