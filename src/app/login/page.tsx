@@ -39,6 +39,7 @@ function LoginContent() {
     if (error === 'account_inactive') setErrorMessage('This account is inactive. Please contact STWIS support.');
     if (error === 'google_auth_failed') setErrorMessage('Google sign-in could not be completed. Please try again.');
     if (error === 'google_email_missing') setErrorMessage('Google did not provide an email address for this account.');
+    if (error === 'social_provider_disabled') setErrorMessage('Google sign-in is currently unavailable. Please try again later or use email and password.');
   }, [searchParams]);
 
   // If already authenticated, redirect automatically to their role's dashboard

@@ -45,7 +45,20 @@ export async function GET(request: Request) {
     });
   }
 
-  const redirectResponse = NextResponse.redirect(new URL(location, incomingUrl.origin));
+  const targetUrl = new URL(location, backendUrl);
+
+  // The API must never expose its legacy Blade login page to storefront users.
+  // Older deployments and OAuth configuration failures can redirect there;
+  // keep the user on the Next.js login screen instead.
+  const backendHost = new URL(backendUrl).hostname;
+  if (targetUrl.hostname === backendHost && ['/login', '/register'].includes(targetUrl.pathname)) {
+    const frontendLogin = new URL('/login', incomingUrl.origin);
+    const error = targetUrl.searchParams.get('error') || 'google_auth_failed';
+    frontendLogin.searchParams.set('error', error);
+    return NextResponse.redirect(frontendLogin);
+  }
+
+  const redirectResponse = NextResponse.redirect(targetUrl);
   copySessionCookies(response, redirectResponse, incomingUrl.hostname);
   return redirectResponse;
 }
