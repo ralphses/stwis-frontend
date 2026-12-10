@@ -394,6 +394,10 @@ class ApiClient {
     return this.request(`/admin/orders/${reference}/delivery/revoke`, { method: 'POST' });
   }
 
+  async reissueDeliveryLink(reference: string): Promise<ApiResponse<{ delivery_url: string }>> {
+    return this.request(`/admin/orders/${reference}/delivery/reissue-link`, { method: 'POST' });
+  }
+
   async getDeliveryTimeline(reference: string): Promise<ApiResponse<{
     order: Order;
     assignments: DeliveryAssignment[];

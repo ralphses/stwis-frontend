@@ -109,6 +109,7 @@ export interface OrderProductItem {
   order_id?: number;
   product_id?: number;
   quantity: number;
+  amount?: number | string;
   price: number | string;
   total_price?: number | string;
   product?: Product;
@@ -173,6 +174,7 @@ export interface DeliveryAssignment {
   assigned_at?: string;
   started_at?: string;
   completed_at?: string;
+  delivery_url?: string;
 }
 
 export interface DeliveryEvent {

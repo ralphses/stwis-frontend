@@ -459,7 +459,8 @@ function DashboardContent() {
                   {confirmedOrders.map((order) => {
                   const orderNum = order.order_no || `ORD-${order.reference.slice(0, 8).toUpperCase()}`;
                   const items = order.orderProducts || order.order_products || [];
-                  const totalPrice = typeof order.total_price === 'string' ? parseFloat(order.total_price) : Number(order.total_price);
+                  const parsedOrderTotal = Number(order.total_price);
+                  const totalPrice = Number.isFinite(parsedOrderTotal) ? parsedOrderTotal : 0;
                   const isPaid = order.payment_status?.toLowerCase() === 'paid';
                   const dateStr = new Date(order.created_at).toLocaleDateString('en-GB', {
                     day: 'numeric',
@@ -533,7 +534,11 @@ function DashboardContent() {
                       {/* Line Items */}
                       <div className="divide-y divide-slate-100">
                         {items.map((item, idx) => {
-                          const itemPrice = typeof item.price === 'string' ? parseFloat(item.price) : Number(item.price);
+                          const rawLineTotal = item.amount ?? item.total_price;
+                          const parsedLineTotal = Number(rawLineTotal);
+                          const itemTotal = Number.isFinite(parsedLineTotal)
+                            ? parsedLineTotal
+                            : (Number(item.product?.price) || Number(item.price) || 0) * item.quantity;
                           const img = item.product?.main_image_url || '/images/prod_iphone_14_pro.jpg';
                           const title = item.product?.title || `Product #${item.product_id || idx + 1}`;
                           const specs = typeof item.product?.specifications === 'string' ? item.product.specifications : '';
@@ -554,7 +559,7 @@ function DashboardContent() {
                                 </div>
                               </div>
                               <span className="text-xs sm:text-sm font-bold text-slate-900 shrink-0">
-                                ₦{itemPrice.toLocaleString('en-NG')}
+                                ₦{itemTotal.toLocaleString('en-NG')}
                               </span>
                             </div>
                           );

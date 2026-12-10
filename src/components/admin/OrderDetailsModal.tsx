@@ -12,7 +12,8 @@ import {
   CheckCircle2, 
   Clock, 
   Truck, 
-  AlertCircle
+  AlertCircle,
+  MessageCircle
 } from 'lucide-react';
 import { DeliveryEvent, Order } from '@/types';
 import { api } from '@/lib/api';
@@ -41,11 +42,23 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
     const assignment = order?.delivery_assignments?.find((item) => item.status !== 'REVOKED');
     setDriverName(assignment?.delivery_person_name || '');
     setDriverPhone(assignment?.delivery_person_phone || '');
-    setDeliveryUrl('');
+    setDeliveryUrl(assignment?.delivery_url || '');
     setAssignmentMessage('');
     if (order) {
-      api.getDeliveryTimeline(order.reference).then((res) => {
-        if (res.success && res.data) setDeliveryEvents(res.data.events || []);
+      api.getDeliveryTimeline(order.reference).then(async (res) => {
+        if (!res.success || !res.data) return;
+        setDeliveryEvents(res.data.events || []);
+        const activeAssignment = res.data.assignments?.find((item) => item.status !== 'REVOKED');
+        if (activeAssignment) {
+          setDriverName(activeAssignment.delivery_person_name || '');
+          setDriverPhone(activeAssignment.delivery_person_phone || '');
+          if (activeAssignment.delivery_url) {
+            setDeliveryUrl(activeAssignment.delivery_url);
+          } else {
+            const linkRes = await api.reissueDeliveryLink(order.reference);
+            if (linkRes.success && linkRes.data) setDeliveryUrl(linkRes.data.delivery_url);
+          }
+        }
       });
     } else {
       setDeliveryEvents([]);
@@ -70,6 +83,45 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   const items = order.orderProducts || order.order_products || [];
   const totalPrice = typeof order.total_price === 'string' ? parseFloat(order.total_price) : Number(order.total_price);
   const deliveryFee = typeof order.total_delivery_cost === 'string' ? parseFloat(order.total_delivery_cost) : (Number(order.total_delivery_cost) || 0);
+  const normalizeWhatsappNumber = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.startsWith('0')) return `234${digits.slice(1)}`;
+    return digits;
+  };
+  const deliveryItems = items.map((item) => {
+    const title = item.product?.title || `Product #${item.product_id}`;
+    return `- ${title} x${item.quantity}`;
+  }).join('\n');
+  const deliveryMessage = [
+    'STWIS DELIVERY ASSIGNMENT',
+    '',
+    `Order: ${orderNum}`,
+    `Customer: ${customerName}`,
+    `Customer phone: ${customerPhone}`,
+    '',
+    'Items:',
+    deliveryItems || '- See order details in the delivery link',
+    `Total: ₦${totalPrice.toLocaleString('en-NG')}`,
+    '',
+    'Deliver to:',
+    address,
+    ...(address2 ? [`Apt/Suite: ${address2}`] : []),
+    ...(landmark ? [`Landmark: ${landmark}`] : []),
+    ...(stateLga ? [stateLga] : []),
+    ...(additionalNotes ? [`Customer notes: ${additionalNotes}`] : []),
+    '',
+    `Secure delivery link: ${deliveryUrl || 'The link will appear in the admin order modal.'}`,
+    '',
+    'Delivery instructions:',
+    '1. Open the secure link before leaving and use it to update delivery status.',
+    '2. Start delivery when you leave for the customer.',
+    '3. Collect payment if the order is unpaid, using the available payment options on the delivery page.',
+    '4. Confirm the customer handover and enter the customer delivery OTP only after successful delivery.',
+    '5. Mark the delivery as completed in the secure link.',
+  ].join('\n');
+  const whatsappShareUrl = deliveryUrl && driverPhone
+    ? `https://wa.me/${normalizeWhatsappNumber(driverPhone)}?text=${encodeURIComponent(deliveryMessage)}`
+    : '';
   const handleAssignDelivery = async () => {
     if (!driverName.trim() || !driverPhone.trim()) {
       setAssignmentMessage('Enter the delivery person name and phone number.');
@@ -254,10 +306,12 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
             ) : (
               <div className="divide-y divide-slate-100">
                 {items.map((item, idx) => {
-                  const itemPrice = typeof item.price === 'string' ? parseFloat(item.price) : Number(item.price);
-                  const itemTotal = typeof item.total_price === 'string' 
-                    ? parseFloat(item.total_price) 
-                    : (itemPrice * item.quantity);
+                  const rawLineTotal = item.amount ?? item.total_price;
+                  const lineTotal = Number(rawLineTotal);
+                  const itemTotal = Number.isFinite(lineTotal)
+                    ? lineTotal
+                    : (Number(item.product?.price) || Number(item.price) || 0) * item.quantity;
+                  const itemPrice = item.quantity > 0 ? itemTotal / item.quantity : 0;
                   const img = item.product?.main_image_url || '/images/prod_iphone_14_pro.jpg';
                   const title = item.product?.title || `Device Product #${item.product_id || idx + 1}`;
                   const specs = typeof item.product?.specifications === 'string' 
@@ -336,6 +390,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               <button onClick={handleAssignDelivery} disabled={assignmentLoading} className="px-3 py-2 rounded-xl bg-[#06392f] text-white text-xs font-bold disabled:opacity-50">{assignmentLoading ? 'Saving...' : 'Assign delivery'}</button>
               <button onClick={handleRevokeDelivery} disabled={assignmentLoading} className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50">Revoke link</button>
               {deliveryUrl && <button onClick={() => navigator.clipboard.writeText(deliveryUrl)} className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Copy secure link</button>}
+              {whatsappShareUrl && <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold"><MessageCircle className="w-3.5 h-3.5" /> Share on WhatsApp</a>}
             </div>
             {assignmentMessage && <p className="text-[11px] text-slate-600">{assignmentMessage}</p>}
             {deliveryUrl && <p className="text-[10px] text-slate-400 break-all">{deliveryUrl}</p>}
