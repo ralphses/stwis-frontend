@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { User, Mail, Lock, Phone, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { getDashboardPath } from '@/lib/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function RegisterPage() {
       });
 
       if (res.success) {
-        router.push('/dashboard');
+        router.push(getDashboardPath(res.user?.role));
       } else {
         setErrorMessage(res.message || 'Registration failed');
       }
@@ -107,6 +108,10 @@ export default function RegisterPage() {
             <span>Sign up with Facebook</span>
           </button>
         </div>
+
+        <p className="text-center text-[11px] leading-5 text-slate-500">
+          Continue with Google to sign in or create your STWIS customer account. Existing accounts are matched by email.
+        </p>
 
         {/* Divider */}
         <div className="relative flex items-center justify-center">
@@ -226,6 +231,13 @@ export default function RegisterPage() {
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </form>
+
+        <p className="text-center text-[11px] leading-5 text-slate-500">
+          By creating an account or continuing with Google, you agree to our{' '}
+          <Link href="/terms-of-service" className="font-bold text-[#06392f] hover:underline">Terms of Service</Link>{' '}
+          and acknowledge our{' '}
+          <Link href="/privacy-policy" className="font-bold text-[#06392f] hover:underline">Privacy Policy</Link>.
+        </p>
 
         {/* Beneath the form */}
         <div className="text-center text-xs text-slate-500 pt-3 border-t border-slate-100">

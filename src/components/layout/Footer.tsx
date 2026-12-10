@@ -94,8 +94,8 @@ export const Footer: React.FC = () => {
               <li><Link href="/shop" className="hover:text-white transition">About Stwis</Link></li>
               <li><Link href="/shop" className="hover:text-white transition">Our Process</Link></li>
               {showPartnerApplication && <li><Link href="/become-a-partner" className="hover:text-white transition">Become a Partner</Link></li>}
-              <li><Link href="/shop" className="hover:text-white transition">Terms & Conditions</Link></li>
-              <li><Link href="/shop" className="hover:text-white transition">Privacy Policy</Link></li>
+              <li><Link href="/terms-of-service" className="hover:text-white transition">Terms & Conditions</Link></li>
+              <li><Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link></li>
             </ul>
           </div>
 
@@ -164,8 +164,8 @@ export const Footer: React.FC = () => {
         <div className="border-t border-emerald-900/60 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-emerald-300/70 gap-3">
           <p>© {new Date().getFullYear()} Stwis. All rights reserved.</p>
           <div className="flex space-x-6">
-            <span className="hover:text-white cursor-pointer transition">Privacy Policy</span>
-            <span className="hover:text-white cursor-pointer transition">Terms of Service</span>
+            <Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="hover:text-white transition">Terms of Service</Link>
             <span className="hover:text-white cursor-pointer transition">Security</span>
           </div>
         </div>

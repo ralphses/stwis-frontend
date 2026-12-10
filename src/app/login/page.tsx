@@ -29,13 +29,16 @@ function LoginContent() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [passwordResetRequired, setPasswordResetRequired] = useState(false);
   const [successInfo, setSuccessInfo] = useState<{ roleLabel: string; dest: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('error') === 'denied') {
-      setErrorMessage('Access denied. You do not have permission to view that page.');
-    }
+    const error = searchParams.get('error');
+    if (error === 'denied') setErrorMessage('Access denied. You do not have permission to view that page.');
+    if (error === 'account_inactive') setErrorMessage('This account is inactive. Please contact STWIS support.');
+    if (error === 'google_auth_failed') setErrorMessage('Google sign-in could not be completed. Please try again.');
+    if (error === 'google_email_missing') setErrorMessage('Google did not provide an email address for this account.');
   }, [searchParams]);
 
   // If already authenticated, redirect automatically to their role's dashboard
@@ -50,6 +53,7 @@ function LoginContent() {
     e.preventDefault();
     setLoading(true);
     setErrorMessage('');
+    setPasswordResetRequired(false);
     setSuccessInfo(null);
 
     try {
@@ -70,6 +74,7 @@ function LoginContent() {
           router.push(dest);
         }, 500);
       } else {
+        setPasswordResetRequired(res.code === 'PASSWORD_RESET_REQUIRED');
         setErrorMessage(res.message || 'Invalid email or password');
         setLoading(false);
       }
@@ -105,7 +110,10 @@ function LoginContent() {
             {errorMessage && (
               <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-rose-50 border border-rose-100 text-rose-700 text-xs font-medium">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
+                <div>
+                  <span>{errorMessage}</span>
+                  {passwordResetRequired && <div className="mt-1"><Link href="/forgot-password" className="font-bold underline">Reset your password</Link></div>}
+                </div>
               </div>
             )}
 
@@ -145,7 +153,7 @@ function LoginContent() {
                     Password
                   </label>
                   <Link
-                    href="/dashboard?tab=profile"
+                    href="/forgot-password"
                     className="text-[11px] text-[#06392f] hover:underline font-medium"
                   >
                     Forgot password?
@@ -262,6 +270,12 @@ function LoginContent() {
                   Facebook
                 </button>
               </div>
+              <p className="mt-3 text-center text-[11px] leading-5 text-slate-500">
+                By continuing, you agree to our{' '}
+                <Link href="/terms-of-service" className="font-bold text-[#06392f] hover:underline">Terms of Service</Link>{' '}
+                and acknowledge our{' '}
+                <Link href="/privacy-policy" className="font-bold text-[#06392f] hover:underline">Privacy Policy</Link>.
+              </p>
             </div>
 
             {/* Footer links */}

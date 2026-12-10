@@ -85,6 +85,7 @@ export interface User {
   status?: string;
   address?: string;
   permissions?: string[];
+  password_login_enabled?: boolean;
   created_at?: string;
 }
 
@@ -237,6 +238,7 @@ export interface ReviewItem {
 export interface ApiResponse<T> {
   success: boolean;
   status?: string;
+  code?: string;
   message?: string;
   data: T;
   error?: string;

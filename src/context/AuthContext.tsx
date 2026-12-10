@@ -14,7 +14,7 @@ interface AuthContextType {
   openAuthModal: (mode?: 'signin' | 'signup') => void;
   closeAuthModal: () => void;
   setAuthModalMode: (mode: 'signin' | 'signup') => void;
-  login: (credentials: { email: string; password: string }) => Promise<{ success: boolean; user?: User; message?: string }>;
+  login: (credentials: { email: string; password: string }) => Promise<{ success: boolean; user?: User; message?: string; code?: string }>;
   register: (data: { name: string; email: string; phone?: string; password: string; password_confirmation: string }) => Promise<{ success: boolean; user?: User; message?: string }>;
   updateUser: (user: User) => void;
   loginWithGoogle: () => void;
@@ -62,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeAuthModal();
         return { success: true, user: res.data.user, message: res.message || 'Logged in successfully' };
       }
-      return { success: false, message: res.message || 'Invalid email or password' };
+      return { success: false, code: res.code, message: res.message || 'Invalid email or password' };
     } catch (err) {
       return { success: false, message: err instanceof Error ? err.message : 'Network error occurred' };
     }

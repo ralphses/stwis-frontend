@@ -341,6 +341,13 @@ class ApiClient {
     return this.request('/auth/user');
   }
 
+  async forgotPassword(email: string): Promise<ApiResponse<unknown>> {
+    return this.request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
   async updateProfile(data: { name: string; phone?: string }): Promise<ApiResponse<{ user: User }>> {
     return this.request('/user/profile', {
       method: 'PUT',

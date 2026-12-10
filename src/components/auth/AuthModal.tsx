@@ -27,6 +27,7 @@ export const AuthModal: React.FC = () => {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [passwordResetRequired, setPasswordResetRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   if (!isAuthModalOpen) return null;
@@ -38,6 +39,7 @@ export const AuthModal: React.FC = () => {
     setPhone('');
     setPasswordConfirmation('');
     setErrorMessage('');
+    setPasswordResetRequired(false);
   };
 
   const handleSwitchMode = (newMode: 'signin' | 'signup') => {
@@ -57,6 +59,7 @@ export const AuthModal: React.FC = () => {
 
     const res = await login({ email, password });
     if (!res.success) {
+      setPasswordResetRequired(res.code === 'PASSWORD_RESET_REQUIRED');
       setErrorMessage(res.message || 'Invalid email or password');
       setLoading(false);
     } else {
@@ -176,6 +179,13 @@ export const AuthModal: React.FC = () => {
           </button>
         </div>
 
+        <p className="mb-5 text-center text-[11px] leading-5 text-slate-500">
+          By continuing, you agree to our{' '}
+          <a href="/terms-of-service" className="font-bold text-[#06392f] hover:underline">Terms of Service</a>{' '}
+          and acknowledge our{' '}
+          <a href="/privacy-policy" className="font-bold text-[#06392f] hover:underline">Privacy Policy</a>.
+        </p>
+
         {/* Divider */}
         <div className="relative flex items-center justify-center mb-5">
           <div className="border-t border-slate-200 w-full" />
@@ -189,7 +199,10 @@ export const AuthModal: React.FC = () => {
         {errorMessage && (
           <div className="p-3 mb-4 bg-red-50 text-red-700 rounded-xl text-xs flex items-center gap-2 border border-red-200">
             <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
-            <span>{errorMessage}</span>
+            <div>
+              <span>{errorMessage}</span>
+              {passwordResetRequired && <div className="mt-1"><a href="/forgot-password" className="font-bold underline">Reset your password</a></div>}
+            </div>
           </div>
         )}
 
@@ -217,7 +230,7 @@ export const AuthModal: React.FC = () => {
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-slate-700">Password</label>
                 <a
-                  href="/login"
+                  href="/forgot-password"
                   className="text-[11px] font-semibold text-[#06392f] hover:underline"
                 >
                   Forgot password?
