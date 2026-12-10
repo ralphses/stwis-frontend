@@ -1,6 +1,11 @@
 import { ApiResponse, Category, SubCategory, Coupon, HeroSlide, Order, Product, User, PartnerRequest, Transaction, ReviewItem, DeliveryAssignment, DeliveryEvent, OrderProductItem, OrderShippingInfo } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.stwis.com/api';
+// Keep browser requests same-origin so the Laravel session cookie is sent
+// reliably after OAuth on Safari and other browsers. Next.js proxies /api/*
+// to the configured backend; server-side callers can still use the absolute URL.
+const API_BASE_URL = typeof window !== 'undefined'
+  ? '/api'
+  : (process.env.NEXT_PUBLIC_API_URL || 'https://api.stwis.com/api');
 
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
