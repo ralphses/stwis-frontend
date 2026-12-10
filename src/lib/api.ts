@@ -203,6 +203,17 @@ class ApiClient {
     return this.request(`/checkout/state-lgas?state=${encodeURIComponent(state)}`);
   }
 
+  async getWhatsappConfig(): Promise<ApiResponse<{ enabled: boolean; phone: string | null }>> {
+    return this.request('/checkout/whatsapp-config');
+  }
+
+  async updateStorefrontSettings(data: { whatsapp_order_number: string }): Promise<ApiResponse<{ whatsapp_order_number: string }>> {
+    return this.request('/admin/storefront-settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
   async placeOrder(orderData: {
     name?: string;
     first_name: string;
@@ -215,7 +226,7 @@ class ApiClient {
     address2?: string;
     landmark?: string;
     delivery_method?: string;
-    payment_method: 'online' | 'on_delivery';
+    payment_method: 'online' | 'on_delivery' | 'whatsapp';
     payment_gateway?: 'opay' | '9psb' | null;
     notes?: string;
     additionalInfo?: string;
@@ -233,6 +244,15 @@ class ApiClient {
     payment_gateway?: 'opay' | '9psb' | null;
     attempt_reference?: string | null;
     provider?: string;
+    whatsapp_phone?: string | null;
+    whatsapp_order?: {
+      order_reference: string;
+      order_no: string;
+      total_price: number;
+      items: Array<{ title: string; quantity: number; unit_price: number; line_amount: number }>;
+      customer: { name: string; phone: string; email: string };
+      delivery: { address: string; address2?: string; landmark?: string; lga: string; state: string; notes?: string };
+    } | null;
   }>> {
     return this.request('/orders', {
       method: 'POST',

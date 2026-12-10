@@ -18,7 +18,7 @@ import { Order } from '@/types';
 interface OrdersMobileListProps {
   orders: Order[];
   onSelectOrder: (order: Order) => void;
-  onStatusChange: (orderId: number, newStatus: string) => void;
+  onStatusChange: (orderId: number, newStatus: string, paymentStatus?: string) => void;
 }
 
 export const OrdersMobileList: React.FC<OrdersMobileListProps> = ({

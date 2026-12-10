@@ -21,6 +21,7 @@ import {
   Wallet,
   Building,
   Check,
+  MessageCircle,
 } from 'lucide-react';
 
 export default function CheckoutPage() {
@@ -29,7 +30,7 @@ export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
 
   const [checkoutStep, setCheckoutStep] = useState<'shipping' | 'payment'>('shipping');
-  const [paymentMethod, setPaymentMethod] = useState<'opay' | 'on_delivery'>('opay');
+  const [paymentMethod, setPaymentMethod] = useState<'opay' | 'on_delivery' | 'whatsapp'>('opay');
   const [paymentGateway, setPaymentGateway] = useState<'opay' | '9psb'>('opay');
   const [deliveryPaymentGateway, setDeliveryPaymentGateway] = useState<'opay' | '9psb' | null>(null);
 
@@ -53,6 +54,8 @@ export default function CheckoutPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [redirectingUrl, setRedirectingUrl] = useState<string | null>(null);
   const [orderPlaced, setOrderPlaced] = useState<{ orderNo: string; paymentMethod: string } | null>(null);
+  const [whatsappCheckout, setWhatsappCheckout] = useState<{ orderNo: string; url: string } | null>(null);
+  const [whatsappEnabled, setWhatsappEnabled] = useState(false);
 
   useEffect(() => {
     const fetchStates = async () => {
@@ -67,6 +70,7 @@ export default function CheckoutPage() {
       }
     };
     fetchStates();
+    api.getWhatsappConfig().then((res) => setWhatsappEnabled(Boolean(res.success && res.data?.enabled))).catch(() => setWhatsappEnabled(false));
   }, []);
 
   const handleStateChange = (stateName: string) => {
@@ -170,11 +174,43 @@ export default function CheckoutPage() {
         notes: formData.notes,
         additionalInfo: formData.notes || '',
         items: itemsPayload,
-        payment_method: paymentMethod === 'opay' ? 'online' : 'on_delivery',
+        payment_method: paymentMethod === 'whatsapp' ? 'whatsapp' : (paymentMethod === 'opay' ? 'online' : 'on_delivery'),
         payment_gateway: paymentMethod === 'opay' ? paymentGateway : deliveryPaymentGateway,
       });
 
       if (res.success && res.data) {
+        if (paymentMethod === 'whatsapp' && res.data.whatsapp_phone && res.data.whatsapp_order) {
+          const order = res.data.whatsapp_order;
+          const lines = order.items.map((item) => `- ${item.title} x${item.quantity} — ₦${item.line_amount.toLocaleString('en-NG')}`).join('\n');
+          const delivery = order.delivery;
+          const message = [
+            'Hello STWIS, I would like to confirm my order.',
+            '',
+            `Order number: ${order.order_no}`,
+            `Order reference: ${order.order_reference}`,
+            '',
+            'Items:',
+            lines,
+            '',
+            `Total: ₦${order.total_price.toLocaleString('en-NG')}`,
+            '',
+            'Delivery details:',
+            `Name: ${order.customer.name}`,
+            `Phone: ${order.customer.phone}`,
+            `Email: ${order.customer.email}`,
+            `Address: ${delivery.address}${delivery.address2 ? `, ${delivery.address2}` : ''}`,
+            `Landmark: ${delivery.landmark || 'N/A'}`,
+            `LGA/State: ${delivery.lga}, ${delivery.state}`,
+            `Notes: ${delivery.notes || 'N/A'}`,
+            '',
+            'Please confirm payment instructions and order fulfillment.',
+          ].join('\n');
+          const url = `https://wa.me/${res.data.whatsapp_phone}?text=${encodeURIComponent(message)}`;
+          clearCart();
+          setWhatsappCheckout({ orderNo: order.order_no, url });
+          window.setTimeout(() => window.location.assign(url), 100);
+          return;
+        }
         if (paymentMethod === 'on_delivery') {
           clearCart();
           setOrderPlaced({ orderNo: res.data.order_no, paymentMethod: 'Pay on delivery' });
@@ -224,6 +260,24 @@ export default function CheckoutPage() {
         <div className="flex flex-col sm:flex-row justify-center gap-3">
           <Link href="/dashboard?tab=orders" className="bg-[#06392f] text-white font-bold px-6 py-3 rounded-xl text-sm">Track my order</Link>
           <Link href="/shop" className="bg-slate-100 text-slate-700 font-bold px-6 py-3 rounded-xl text-sm">Continue shopping</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (whatsappCheckout) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-6">
+        <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-3xl mx-auto flex items-center justify-center shadow-inner">
+          <MessageCircle className="w-10 h-10" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black text-slate-900">Opening WhatsApp</h1>
+          <p className="text-slate-500 text-sm">Order {whatsappCheckout.orderNo} was created. Review the prepared message and press Send in WhatsApp.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row justify-center gap-3">
+          <a href={whatsappCheckout.url} className="bg-[#25D366] text-white font-bold px-6 py-3 rounded-xl text-sm">Open WhatsApp</a>
+          <Link href="/dashboard?tab=orders" className="bg-slate-100 text-slate-700 font-bold px-6 py-3 rounded-xl text-sm">Track my order</Link>
         </div>
       </div>
     );
@@ -589,6 +643,27 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* WhatsApp Checkout Option */}
+                <div
+                  onClick={() => whatsappEnabled && setPaymentMethod('whatsapp')}
+                  className={`p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${
+                    !whatsappEnabled ? 'opacity-50 cursor-not-allowed border-slate-200 bg-slate-50' : paymentMethod === 'whatsapp'
+                      ? 'border-[#25D366] bg-emerald-50/30 ring-2 ring-[#25D366]/10 cursor-pointer'
+                      : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${paymentMethod === 'whatsapp' ? 'border-[#25D366] bg-[#25D366]' : 'border-slate-300 bg-white'}`}>
+                    {paymentMethod === 'whatsapp' && <div className="w-2 h-2 rounded-full bg-white" />}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="w-5 h-5 text-[#25D366]" />
+                      <span className="font-bold text-slate-900 text-sm">Checkout via WhatsApp</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">Your order will be created and opened in WhatsApp for confirmation. You can edit the message before sending.</p>
+                  </div>
+                </div>
+
                 <div
                   onClick={() => { setPaymentMethod('opay'); setPaymentGateway('9psb'); }}
                   className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
@@ -664,6 +739,8 @@ export default function CheckoutPage() {
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" /> Processing Payment...
                       </>
+                    ) : paymentMethod === 'whatsapp' ? (
+                      <> <MessageCircle className="w-4 h-4" /> Continue in WhatsApp </>
                     ) : paymentMethod === 'on_delivery' ? (
                       <> <Truck className="w-4 h-4" /> Place order — pay on delivery </>
                     ) : (

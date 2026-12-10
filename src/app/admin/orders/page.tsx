@@ -92,20 +92,20 @@ export default function AdminOrdersPage() {
   };
 
   // Status Change Handler
-  const handleStatusChange = async (orderId: number, newStatus: string) => {
+  const handleStatusChange = async (orderId: number, newStatus: string, paymentStatus?: string) => {
     // 1. Optimistic update in UI
     setOrders((prev) => 
-      prev.map((o) => (o.id === orderId ? { ...o, order_status: newStatus } : o))
+      prev.map((o) => (o.id === orderId ? { ...o, order_status: newStatus, ...(paymentStatus ? { payment_status: paymentStatus } : {}) } : o))
     );
     if (selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder((prev) => (prev ? { ...prev, order_status: newStatus } : null));
+      setSelectedOrder((prev) => (prev ? { ...prev, order_status: newStatus, ...(paymentStatus ? { payment_status: paymentStatus } : {}) } : null));
     }
 
     // 2. Persist to API
     try {
       const order = orders.find((o) => o.id === orderId);
       const idOrRef = order?.reference || orderId;
-      const res = await api.updateAdminOrderStatus(idOrRef, newStatus);
+      const res = await api.updateAdminOrderStatus(idOrRef, newStatus, paymentStatus);
       if (!res.success) {
         console.error('Failed to update order status on server:', res.message);
         fetchOrders();

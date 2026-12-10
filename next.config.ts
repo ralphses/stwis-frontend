@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    const connectSrc = process.env.NODE_ENV === 'development'
+      ? "'self' https://api.stwis.com http://localhost:8000 http://127.0.0.1:8000"
+      : "'self' https://api.stwis.com";
+    const scriptSrc = process.env.NODE_ENV === 'development'
+      ? "'self' 'unsafe-inline' 'unsafe-eval'"
+      : "'self' 'unsafe-inline'";
+
     return [{
       source: '/(.*)',
       headers: [
@@ -29,7 +36,7 @@ const nextConfig: NextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-        { key: 'Content-Security-Policy', value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.stwis.com; font-src 'self' data:;" },
+        { key: 'Content-Security-Policy', value: `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src ${scriptSrc}; connect-src ${connectSrc}; font-src 'self' data:;` },
       ],
     }];
   },

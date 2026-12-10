@@ -21,7 +21,7 @@ interface OrderDetailsModalProps {
   order: Order | null;
   isOpen: boolean;
   onClose: () => void;
-  onStatusChange?: (orderId: number, newStatus: string) => void;
+  onStatusChange?: (orderId: number, newStatus: string, paymentStatus?: string) => void;
 }
 
 export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
@@ -156,6 +156,11 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               </h2>
             </div>
             {getStatusBadge(order.order_status)}
+            {order.order_source?.toLowerCase() === 'whatsapp' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
+                WhatsApp order
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -310,6 +315,18 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-xs font-bold text-slate-900">Payment & delivery</p><p className="text-[11px] text-slate-500">Payment: {order.payment_status || 'unpaid'} · Method: {order.payment_method || 'Online'}</p></div>
               <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-800">{order.delivery_status || 'PENDING'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="payment-status" className="text-xs font-semibold text-slate-700">Payment status</label>
+              <select
+                id="payment-status"
+                value={order.payment_status || 'unpaid'}
+                onChange={(e) => onStatusChange?.(order.id, order.order_status, e.target.value)}
+                className="bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                <option value="unpaid">Unpaid</option>
+                <option value="paid">Paid</option>
+              </select>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input value={driverName} onChange={(e) => setDriverName(e.target.value)} placeholder="Delivery person name" className="text-xs border border-slate-200 rounded-xl px-3 py-2.5" />

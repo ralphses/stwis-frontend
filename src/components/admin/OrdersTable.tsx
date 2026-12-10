@@ -14,7 +14,7 @@ import { Order } from '@/types';
 interface OrdersTableProps {
   orders: Order[];
   onSelectOrder: (order: Order) => void;
-  onStatusChange?: (orderId: number, newStatus: string) => void;
+  onStatusChange?: (orderId: number, newStatus: string, paymentStatus?: string) => void;
 }
 
 export const OrdersTable: React.FC<OrdersTableProps> = ({
@@ -75,6 +75,11 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({
                       {orderNum}
                     </span>
                     <span className="text-[11px] text-slate-400">{dateStr}</span>
+                    {order.order_source?.toLowerCase() === 'whatsapp' && (
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">
+                        WhatsApp
+                      </span>
+                    )}
                   </td>
 
                   {/* Customer */}

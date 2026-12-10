@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Store, MessageSquare, Truck, DollarSign, MapPin, Save, CheckCircle2 } from 'lucide-react';
+import { api } from '@/lib/api';
 
 interface StorefrontSettingsTabProps {
   showToast: (msg: string) => void;
@@ -17,14 +18,18 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
   const [pickupAddress, setPickupAddress] = useState('14 Admiralty Way, Lekki Phase 1, Lagos, Nigeria');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    api.getWhatsappConfig().then((res) => {
+      if (res.success && res.data?.phone) setWhatsappNumber(res.data.phone);
+    }).catch(() => undefined);
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-
-    setTimeout(() => {
-      setSaving(false);
-      showToast('Storefront configuration saved successfully');
-    }, 400);
+    api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber }).then((res) => {
+      showToast(res.success ? 'Storefront configuration saved successfully' : (res.message || 'Unable to save storefront settings'));
+    }).catch(() => showToast('Unable to save storefront settings')).finally(() => setSaving(false));
   };
 
   return (
