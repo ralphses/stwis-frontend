@@ -390,6 +390,13 @@ class ApiClient {
     });
   }
 
+  async resetPassword(data: { token: string; email: string; password: string; password_confirmation: string }): Promise<ApiResponse<unknown>> {
+    return this.request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async updateProfile(data: { name: string; phone?: string }): Promise<ApiResponse<{ user: User }>> {
     return this.request('/user/profile', {
       method: 'PUT',
