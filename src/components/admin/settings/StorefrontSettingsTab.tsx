@@ -6,12 +6,14 @@ import { api } from '@/lib/api';
 
 interface StorefrontSettingsTabProps {
   showToast: (msg: string) => void;
+  isSuperAdmin?: boolean;
 }
 
-export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ showToast }) => {
+export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ showToast, isSuperAdmin = false }) => {
   const [storeName, setStoreName] = useState('STWIS Enterprise');
   const [heroTagline, setHeroTagline] = useState('Certified UK Used Phones & Laptops with 90-Day Warranty');
   const [whatsappNumber, setWhatsappNumber] = useState('+234 803 771 9922');
+  const [whatsappSupportNumber, setWhatsappSupportNumber] = useState('');
   const [supportEmail, setSupportEmail] = useState('sales@stwis.com');
   const [deliveryFee, setDeliveryFee] = useState<number>(5000);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(1000000);
@@ -36,23 +38,31 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
     api.getAdminSocialProviders().then((res) => {
       if (res.success && res.data?.providers) setSocialProviders(res.data.providers);
     }).catch(() => undefined);
-  }, []);
+    if (isSuperAdmin) {
+      api.getAdminSupportSettings().then((res) => {
+        if (res.success && res.data?.whatsapp_support_number) setWhatsappSupportNumber(res.data.whatsapp_support_number);
+      }).catch(() => undefined);
+    }
+  }, [isSuperAdmin]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const [storefrontResponse, socialResponse] = await Promise.all([
+      const [storefrontResponse, socialResponse, supportResponse] = await Promise.all([
         api.updateStorefrontSettings({ whatsapp_order_number: whatsappNumber, payment_channels: paymentChannels }),
         api.updateSocialProviders({
           google: socialProviders.google.enabled,
           facebook: socialProviders.facebook.enabled,
         }),
+        ...(isSuperAdmin ? [api.updateAdminSupportSettings({ whatsapp_support_number: whatsappSupportNumber })] : [Promise.resolve({ success: true } as any)]),
       ]);
       if (!storefrontResponse.success) {
         showToast(storefrontResponse.message || 'Unable to save storefront settings');
       } else if (!socialResponse.success) {
         showToast(socialResponse.message || 'Unable to save social login settings');
+      } else if (!supportResponse.success) {
+        showToast(supportResponse.message || 'Unable to save WhatsApp support settings');
       } else {
         showToast('Storefront and social login settings saved successfully');
       }
@@ -97,7 +107,7 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
           {/* Official WhatsApp Hotline */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-              WhatsApp Support Hotline
+              WhatsApp Order Number
             </label>
             <div className="relative">
               <input
@@ -112,6 +122,24 @@ export const StorefrontSettingsTab: React.FC<StorefrontSettingsTabProps> = ({ sh
             </div>
           </div>
         </div>
+
+        {isSuperAdmin && (
+          <div>
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+              WhatsApp Support Number <span className="normal-case font-normal text-slate-500">(Super Admin only)</span>
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={whatsappSupportNumber}
+                onChange={(e) => setWhatsappSupportNumber(e.target.value)}
+                placeholder="+234 803 771 9922"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#06392f] focus:bg-white transition"
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">Customers and partners will use this number for WhatsApp support.</p>
+          </div>
+        )}
 
         {/* Hero Tagline */}
         <div>

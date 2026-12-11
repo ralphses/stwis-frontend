@@ -189,7 +189,7 @@ export default function AdminSettingsPage() {
           )}
 
           {activeTab === 'storefront' && (
-            <StorefrontSettingsTab showToast={showToast} />
+            <StorefrontSettingsTab showToast={showToast} isSuperAdmin={isSuper} />
           )}
 
           {activeTab === 'notifications' && (

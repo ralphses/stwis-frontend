@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeRole } from '@/lib/auth';
+import { SupportLinks } from '@/components/support/SupportLinks';
 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -81,7 +82,7 @@ export const Footer: React.FC = () => {
               <li><Link href="/shop" className="hover:text-white transition">Warranty</Link></li>
               <li><Link href="/shop" className="hover:text-white transition">Returns & Refunds</Link></li>
               <li><Link href="/shop" className="hover:text-white transition">FAQs</Link></li>
-              <li><Link href="/dashboard" className="hover:text-white transition">Contact Us</Link></li>
+              <li><SupportLinks className="hover:text-white transition" /></li>
             </ul>
           </div>
 

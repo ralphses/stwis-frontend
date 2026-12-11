@@ -221,6 +221,28 @@ class ApiClient {
     return this.request('/checkout/whatsapp-config');
   }
 
+  async getSupportContact(): Promise<ApiResponse<{
+    email: string;
+    whatsapp: { enabled: boolean; number: string | null };
+  }>> {
+    return this.request('/support/contact');
+  }
+
+  async getAdminSupportSettings(): Promise<ApiResponse<{
+    whatsapp_support_number: string | null;
+  }>> {
+    return this.request('/admin/support-settings');
+  }
+
+  async updateAdminSupportSettings(data: {
+    whatsapp_support_number?: string;
+  }): Promise<ApiResponse<{ whatsapp_support_number: string | null }>> {
+    return this.request('/admin/support-settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
   async updateStorefrontSettings(data: {
     whatsapp_order_number?: string;
     payment_channels: {

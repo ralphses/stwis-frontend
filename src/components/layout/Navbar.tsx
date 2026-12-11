@@ -8,6 +8,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { getDashboardPath, normalizeRole, isAdminRole, isPartnerRole } from '@/lib/auth';
+import { SupportLinks } from '@/components/support/SupportLinks';
 
 const ANNOUNCEMENT_ITEMS = [
   { icon: ShieldCheck, text: 'NEW & USED PRODUCTS', highlight: true },
@@ -225,13 +226,12 @@ export const Navbar: React.FC = () => {
                     >
                       {isAdminRole(user?.role) ? 'Admin Dashboard' : isPartnerRole(user?.role) ? 'Partner Portal' : 'My Orders & Account'}
                     </Link>
-                    <a
-                      href="mailto:support@stwis.com"
+                    <div
                       onClick={() => setUserDropdownOpen(false)}
                       className="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#06392f]"
                     >
-                      Contact Support
-                    </a>
+                      <SupportLinks />
+                    </div>
                     <button
                       onClick={() => {
                         setUserDropdownOpen(false);
@@ -326,13 +326,12 @@ export const Navbar: React.FC = () => {
 
             <div className="border-t border-slate-100 pt-3 mt-2">
               <div className="space-y-1">
-                <a
-                  href="mailto:support@stwis.com"
+                <div
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 rounded-lg text-slate-700 text-xs"
                 >
-                  <Headphones className="w-4 h-4" /> Contact Support
-                </a>
+                  <Headphones className="w-4 h-4" /> <SupportLinks />
+                </div>
 
                 {isAuthenticated && (
                   <button

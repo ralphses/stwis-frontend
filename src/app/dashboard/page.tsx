@@ -29,6 +29,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { Suspense } from 'react';
+import { SupportContact } from '@/components/support/SupportContact';
 
 function DashboardContent() {
   const router = useRouter();
@@ -217,6 +218,7 @@ function DashboardContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <SupportContact />
 
 
       {/* Tabs Navigation */}
