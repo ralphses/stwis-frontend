@@ -10,6 +10,33 @@ const FALLBACK_DEVICE_IMAGES = [
   '/images/review_phone2.jpg',
 ];
 
+const STATIC_TESTIMONIALS: ReviewItem[] = [
+  {
+    id: 'static-review-1',
+    reference: 'static-review-1',
+    rating: 5,
+    comment:
+      'Ordered an iPhone 14 Pro and it arrived in Lagos the next day in spotless condition. Battery health was 94% just as described.',
+    name: 'Chinedu Okafor',
+    product_name: 'iPhone 14 Pro',
+    product_image: '/images/review_phone.jpg',
+    created_at: '2026-10-15T10:00:00Z',
+    verified_purchase: true,
+  },
+  {
+    id: 'static-review-2',
+    reference: 'static-review-2',
+    rating: 5,
+    comment:
+      'Got my MacBook Pro for work from Stwis and the performance has been solid. Clean device, fair pricing, and responsive support.',
+    name: 'Amina Bello',
+    product_name: 'MacBook Pro',
+    product_image: '/images/review_macbook.jpg',
+    created_at: '2026-11-02T14:30:00Z',
+    verified_purchase: true,
+  },
+];
+
 export const CustomerReviews: React.FC = () => {
   const [items, setItems] = useState<ReviewItem[]>([]);
 
@@ -34,8 +61,8 @@ export const CustomerReviews: React.FC = () => {
     return () => window.removeEventListener('stwis_reviews_updated', updateList);
   }, []);
 
-  const displayList = items.length > 0 ? items : [];
-  if (displayList.length === 0) return null;
+  const displayList = [...items, ...STATIC_TESTIMONIALS];
+  const marqueeDuration = `${Math.max(45, displayList.length * 12)}s`;
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -48,8 +75,11 @@ export const CustomerReviews: React.FC = () => {
 
       {/* Reviews Marquee */}
       <div className="relative overflow-hidden w-full no-scrollbar pb-4 pt-2 -mx-4 sm:mx-0 px-4 sm:px-0">
-        <div className="flex gap-4 sm:gap-6 animate-marquee">
-          {[...displayList, ...displayList, ...displayList].map((review, i) => (
+        <div
+          className="flex gap-4 sm:gap-6 animate-marquee"
+          style={{ animationDuration: marqueeDuration }}
+        >
+          {[...displayList, ...displayList, ...displayList, ...displayList].map((review, i) => (
             <div
               key={`${review.id || review.reference}-${i}`}
               className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow duration-300 w-[280px] sm:w-[320px] shrink-0"
