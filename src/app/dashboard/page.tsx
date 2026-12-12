@@ -26,10 +26,37 @@ import {
   Clock,
   Truck,
   CreditCard,
-  Calendar
+  Calendar,
+  Star
 } from 'lucide-react';
 import { Suspense } from 'react';
 import { SupportContact } from '@/components/support/SupportContact';
+import { WriteReviewModal } from '@/components/product/WriteReviewModal';
+
+const PROMPTED_DELIVERY_REVIEWS_KEY = 'stwis_prompted_delivery_reviews';
+
+function getPromptedDeliveryReviews(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PROMPTED_DELIVERY_REVIEWS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function markDeliveryReviewPrompted(orderReference: string): void {
+  if (typeof window === 'undefined' || !orderReference) return;
+  try {
+    const current = getPromptedDeliveryReviews();
+    if (!current.includes(orderReference)) {
+      localStorage.setItem(PROMPTED_DELIVERY_REVIEWS_KEY, JSON.stringify([...current, orderReference]));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 function DashboardContent() {
   const router = useRouter();
@@ -64,6 +91,13 @@ function DashboardContent() {
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [deliveryOtps, setDeliveryOtps] = useState<Record<string, string>>({});
+  const [reviewTarget, setReviewTarget] = useState<{
+    orderReference: string;
+    productName: string;
+    productReference?: string;
+    productImage?: string;
+    category?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (activeTab === 'orders') {
@@ -87,6 +121,33 @@ function DashboardContent() {
       fetchOrders();
     }
   }, [activeTab]);
+
+  // Automatically prompt for a review once an order is delivered
+  useEffect(() => {
+    if (customerOrders.length === 0 || reviewTarget) return;
+
+    const prompted = getPromptedDeliveryReviews();
+    const deliveredOrder = customerOrders.find((order) => {
+      const isDelivered =
+        order.order_status?.toLowerCase() === 'delivered' ||
+        order.delivery_status?.toUpperCase() === 'DELIVERED';
+      return isDelivered && order.reference && !prompted.includes(order.reference);
+    });
+
+    if (!deliveredOrder) return;
+
+    const orderItems = deliveredOrder.orderProducts || deliveredOrder.order_products || [];
+    const firstItem = orderItems[0];
+    if (!firstItem) return;
+
+    setReviewTarget({
+      orderReference: deliveredOrder.reference,
+      productName: firstItem.product?.title || `Order ${deliveredOrder.order_no || deliveredOrder.reference}`,
+      productReference: firstItem.product?.reference,
+      productImage: firstItem.product?.main_image_url || '/images/prod_iphone_14_pro.jpg',
+      category: firstItem.product?.category?.name,
+    });
+  }, [customerOrders, reviewTarget]);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -560,9 +621,29 @@ function DashboardContent() {
                                   <span className="text-[11px] text-slate-400">Qty: {item.quantity}</span>
                                 </div>
                               </div>
-                              <span className="text-xs sm:text-sm font-bold text-slate-900 shrink-0">
-                                ₦{itemTotal.toLocaleString('en-NG')}
-                              </span>
+                              <div className="flex items-center gap-3 shrink-0">
+                                {(status === 'delivered' || order.delivery_status?.toUpperCase() === 'DELIVERED') && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReviewTarget({
+                                        orderReference: order.reference,
+                                        productName: title,
+                                        productReference: item.product?.reference,
+                                        productImage: img,
+                                        category: item.product?.category?.name,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                                  >
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                    Leave Review
+                                  </button>
+                                )}
+                                <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                  ₦{itemTotal.toLocaleString('en-NG')}
+                                </span>
+                              </div>
                             </div>
                           );
                         })}
@@ -616,6 +697,25 @@ function DashboardContent() {
           </div>
         )}
       </div>
+
+      <WriteReviewModal
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => {
+          if (reviewTarget?.orderReference) {
+            markDeliveryReviewPrompted(reviewTarget.orderReference);
+          }
+          setReviewTarget(null);
+        }}
+        productName={reviewTarget?.productName || ''}
+        productReference={reviewTarget?.productReference}
+        productImage={reviewTarget?.productImage}
+        category={reviewTarget?.category}
+        onReviewSubmitted={() => {
+          if (reviewTarget?.orderReference) {
+            markDeliveryReviewPrompted(reviewTarget.orderReference);
+          }
+        }}
+      />
     </div>
   );
 }
