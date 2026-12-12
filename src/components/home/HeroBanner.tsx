@@ -19,9 +19,9 @@ export const HeroBanner: React.FC = () => {
         {/* Soft mobile gradient mask to preserve text contrast over background devices on small screens */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#ecf7f2]/95 via-[#ecf7f2]/85 to-transparent md:from-transparent md:via-transparent md:to-transparent pointer-events-none" />
 
-        {/* Floating quality-products badge at top right */}
-        <div className="absolute top-5 right-5 sm:top-8 sm:right-10 lg:top-10 lg:right-16 z-20 pointer-events-none select-none">
-          <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+        {/* Floating "Premium Gadgets" Badge at Top Right */}
+        <div className="absolute top-4 right-4 sm:top-8 sm:right-10 lg:top-10 lg:right-16 z-20 pointer-events-none select-none">
+          <div className="relative w-20 h-20 sm:w-32 sm:h-32 flex items-center justify-center">
             {/* Delicate Teal Arc / Circle line */}
             <svg
               className="absolute inset-0 w-full h-full text-emerald-500/50"
@@ -39,19 +39,19 @@ export const HeroBanner: React.FC = () => {
                 opacity="0.8"
               />
             </svg>
-            <div className="text-center relative z-10 -mt-1">
-              <span className="block font-script italic text-emerald-700 text-2xl sm:text-[27px] leading-tight -rotate-6 transform drop-shadow-2xs">
+            <div className="text-center relative z-10 -mt-0.5 sm:-mt-1">
+              <span className="block font-script italic text-emerald-700 text-lg sm:text-[27px] leading-tight -rotate-6 transform drop-shadow-2xs">
                 Premium
               </span>
-              <span className="block font-bold text-[#06392f] text-xs sm:text-[13px] tracking-tight -mt-0.5">
-                Quality Products
+              <span className="block font-bold text-[#06392f] text-[10px] sm:text-[13px] tracking-tight -mt-0.5">
+                Gadgets
               </span>
             </div>
           </div>
         </div>
 
         {/* Main Content Area (Text & CTA Buttons) */}
-        <div className="relative z-10 min-h-[460px] sm:min-h-[500px] lg:min-h-[530px] flex items-center px-6 sm:px-10 lg:px-16 py-12 sm:py-14">
+        <div className="relative z-10 min-h-[460px] sm:min-h-[500px] lg:min-h-[530px] flex items-start sm:items-center px-6 sm:px-10 lg:px-16 pt-28 pb-12 sm:py-14">
           <div className="max-w-xl lg:max-w-lg space-y-6">
             {/* Pill Tag */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#d3ece1]/90 border border-[#b6e2d2] text-[#06392f] text-[11px] sm:text-xs font-bold tracking-wider uppercase shadow-2xs backdrop-blur-xs">

@@ -22,6 +22,7 @@ import {
   Battery,
   Cpu,
   HardDrive,
+  ArrowRight,
 } from 'lucide-react';
 import { Product } from '@/types';
 import { getSpecificationEntries } from '@/lib/products';
@@ -37,7 +38,7 @@ const FALLBACK_SLIDES = [
 export const DeviceDetailsModal: React.FC = () => {
   const { selectedDevice, isOpen, closeDeviceModal } = useDeviceModal();
   const { isAuthenticated, openAuthModal } = useAuth();
-  const { addToCart } = useCart();
+  const { addToCart, cartCount } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -435,15 +436,15 @@ export const DeviceDetailsModal: React.FC = () => {
                   </button>
                 </div>
 
-                {isAdded && (
-                  <Link
-                    href="/cart"
-                    onClick={closeDeviceModal}
-                    className="w-full inline-flex items-center justify-center rounded-xl border border-[#06392f] bg-white px-5 py-3 text-xs sm:text-sm font-bold text-[#06392f] transition hover:bg-[#e8f5f1]"
-                  >
-                    View Cart
-                  </Link>
-                )}
+                <Link
+                  href="/cart"
+                  onClick={closeDeviceModal}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#06392f]/25 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-[#06392f] transition hover:border-[#06392f] hover:bg-[#e8f5f1]"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>{cartCount > 0 ? `Go to Cart (${cartCount})` : 'Go to Cart'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
 
                 {/* Trust Badges Bar */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
